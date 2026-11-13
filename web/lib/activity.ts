@@ -77,6 +77,7 @@ export const attemptNames = {
   "structure.save": "change the fleet's structure",
   "structure.remove": "remove part of the fleet's structure",
   "structure.needs": "change what a role or post needs",
+  "structure.parts": "change who has a part in a standing task",
   "ranks.save": "change a grade or its rank names",
   "page.admin": "open an admin page",
   "page.staff": "open a staff page",

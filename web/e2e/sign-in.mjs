@@ -326,7 +326,7 @@ try {
           character_name: "Kit Marlow",
           rank_name: "Starman",
           acting: false,
-          position_id: postId("Training Ship", "Helmsman"),
+          position_id: postId("Training Ship", "Helm"),
         },
         {
           member_id: "00000000-0000-4000-8000-000000000002",
@@ -359,7 +359,7 @@ try {
     assert.match(yours, /You/);
     assert.match(yours, /O4 to O10/);
 
-    const helm = await line("Training Ship", "Helmsman").innerText();
+    const helm = await line("Training Ship", "Helm").innerText();
     assert.match(helm, /Starman Kit Marlow/);
     assert.match(helm, /Starman to Jr\. Petty Officer \(E2 to E4\)\. Entry post\. Needs Navy crew, Radio user\./);
     assert.doesNotMatch(helm, /You/);

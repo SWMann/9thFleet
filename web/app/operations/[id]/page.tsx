@@ -8,6 +8,7 @@ import { Pane, Panes } from "@/components/Pane";
 import { Rich, RichLine } from "@/components/rich/Rich";
 import { RichSourcesProvider } from "@/components/rich/RichSources";
 import { Icon } from "@/components/Icon";
+import { NightTasks } from "@/components/matrix/NightTasks";
 import { TabLink, TabPanel, Tabs, type TabSpec } from "@/components/Tabs";
 import { YourTime } from "@/components/YourTime";
 import { shortfall } from "@/lib/manning";
@@ -153,6 +154,7 @@ async function Event({ params }: { params: Props["params"] }) {
     { id: "tasks", label: "Tasks", icon: "flag", badge: withheld > 0 ? `${withheld} withheld` : undefined },
     ...(event.state !== "draft" ? [{ id: "roll", label: "Roll", icon: "people" } as const] : []),
     ...(result.readiness ? [{ id: "ships", label: "Ships", icon: "ship", badge: shipsBadge(result.readiness) } as const] : []),
+    { id: "matrix", label: "Who does what", icon: "checks" },
     { id: "report", label: "Report", icon: "pen" },
     ...(result.opfor ? [{ id: "opfor", label: "Opposing force", icon: "shield" } as const] : []),
     ...(running ? [{ id: "run", label: "Run it", icon: "anchor" } as const] : []),
@@ -580,6 +582,15 @@ async function Event({ params }: { params: Props["params"] }) {
             </div>
           </TabPanel>
         ) : null}
+
+        <TabPanel id="matrix">
+          <div className="wrap band tab-band">
+            <h2 className="visually-hidden">Who does what</h2>
+            <Suspense fallback={<p className="intro">Reading the tasks.</p>}>
+              <NightTasks kind={event.kind} kindName={event.kindName} roll={roll} planned={event.state === "draft"} you={result.member.id} />
+            </Suspense>
+          </div>
+        </TabPanel>
 
         <TabPanel id="report">
           <div className="wrap band tab-band">

@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { Icon } from "@/components/Icon";
 import { PageHead } from "@/components/PageHead";
+import { taskCounts } from "@/components/matrix/RoleTasks";
 import { CrewTemplateView } from "@/components/ships/CrewTemplateView";
 import { getModel } from "@/lib/ships";
 import { sinceWords } from "@/lib/ships-form";
@@ -59,6 +60,8 @@ async function Model({ params }: Props) {
   const lead = `${kind.name}${model.maker ? ` by ${model.maker}` : ""}, ${crew}. ${roleWords}${model.flyable ? "" : " Not flyable in the game yet."}`;
   const ready = hulls.filter((hull) => hull.ready).length;
   const crewed = templates.filter((template) => template.stations.length > 0);
+  // What each station's role does or leads on an operation night, from the matrix.
+  const tasks = (await taskCounts(crewed.flatMap((template) => template.stations.map((station) => station.roleId)))) ?? undefined;
 
   return (
     <>
@@ -84,11 +87,12 @@ async function Model({ params }: Props) {
             <p className="intro">
               The stations aboard, by department, with how many of each are needed to sail. Every station is a role of the order of battle, so the last column says
               whether you could fill it: you hold a post of the role, you hold the qualifications a post of it asks for, what you would still need, or the role is
-              filled by appointment alone.
+              filled by appointment alone. On the night is how many tasks of an operation the station&apos;s role does or leads, from{" "}
+              <Link href="/operations/matrix">who does what</Link>.
               {command ? " Command keeps the templates under Fleet admin, Ships." : ""}
             </p>
             {crewed.map((template) => (
-              <CrewTemplateView key={template.id} template={template} fit={fit} />
+              <CrewTemplateView key={template.id} template={template} fit={fit} tasks={tasks} />
             ))}
           </>
         )}

@@ -17,6 +17,8 @@ export type Course = {
   description: string;
   requires: { id: string; name: string } | null;
   lessons: Lesson[];
+  /** A speciality of a role, such as Torpedo Operator: earned like any course, and listed apart. */
+  speciality?: boolean;
 };
 export type Pass = { lessonId: string; memberId: string; signedBy: string | null; signedAt: string; eventId: string | null };
 export type Named = { id: string; name: string };
@@ -36,7 +38,7 @@ const toPass = (row: Row): Pass => ({
 /** The courses, each with its lessons in order, the ones required first before the ones that need them. */
 export async function getSyllabus(supabase: Client): Promise<Course[]> {
   const [qualifications, lessons] = await Promise.all([
-    supabase.from("qualifications").select("id, code, name, description, requires_qualification_id"),
+    supabase.from("qualifications").select("id, code, name, description, requires_qualification_id, speciality_of_role_id"),
     supabase.from("lessons").select("id, qualification_id, sort_order, name, description"),
   ]);
   for (const result of [qualifications, lessons]) {
@@ -59,6 +61,7 @@ export async function getSyllabus(supabase: Client): Promise<Course[]> {
       description: (row.description as string) ?? "",
       requires: requires && nameOf.has(requires) ? { id: requires, name: nameOf.get(requires)! } : null,
       lessons: (lessonsOf.get(row.id as string) ?? []).sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)),
+      speciality: Boolean(row.speciality_of_role_id),
     };
   });
   return sortByPrerequisite(courses);

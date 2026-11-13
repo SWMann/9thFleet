@@ -79,6 +79,17 @@ export type Role = {
   /** What every post of this role needs. */
   requirements: Requirement[];
   places: Place[];
+  /** Where the role sits: "fleet", "ship", "section" and so on. Empty for a role the matrix does not name. */
+  echelon: string;
+  /** Whether an officer or a rating holds it: "officer", "rating" or "either". */
+  rate: string;
+  /** The stage the role first appears, and the role that carries its tasks until then. */
+  existsFromStage: number;
+  carriedBy: RoleLink | null;
+  /** The roles whose tasks this one carries until they appear, each with its stage. */
+  carries: (RoleLink & { stage: number })[];
+  /** Its specialities: qualifications a holder earns for particular kit. */
+  specialities: { name: string; description: string; stage: number }[];
 };
 
 export type AreaWithRoles = {
@@ -123,6 +134,10 @@ type RoleRow = {
   reading: string[];
   next_role_id: string | null;
   sort_order: number;
+  echelon: string;
+  rate: string;
+  exists_from_stage: number;
+  fallback_role_id: string | null;
 };
 type UnitRow = {
   id: string;
@@ -160,14 +175,14 @@ export const getRoles = cache(async (): Promise<Roles> => {
   const [settings, areas, roles, roleNeeds, units, positions, postNeeds, qualifications, grades, ranks] = await Promise.all([
     supabase.from("fleet_settings").select("current_stage").maybeSingle(),
     supabase.from("areas").select("id, slug, name, domain, picture, about, planned_stage, planned_size, reading, sort_order"),
-    supabase.from("fleet_roles").select("id, slug, name, area_id, kind, summary, duties, reading, next_role_id, sort_order"),
+    supabase.from("fleet_roles").select("id, slug, name, area_id, kind, summary, duties, reading, next_role_id, sort_order, echelon, rate, exists_from_stage, fallback_role_id"),
     supabase.from("fleet_role_qualifications").select("role_id, qualification_id, waived_when_acting"),
     supabase.from("units").select("id, parent_id, name, kind, service, opens_at_stage, sort_order"),
     supabase
       .from("positions")
       .select("id, unit_id, role_id, title, kind, min_grade, max_grade, is_entry, opens_at_stage, sort_order"),
     supabase.from("position_qualifications").select("position_id, qualification_id, waived_when_acting"),
-    supabase.from("qualifications").select("id, name, description"),
+    supabase.from("qualifications").select("id, name, description, speciality_of_role_id, exists_from_stage"),
     supabase.from("grades").select("code, sort_order"),
     supabase.from("ranks").select("service, grade_code, name"),
   ]);
@@ -292,6 +307,7 @@ export const getRoles = cache(async (): Promise<Roles> => {
     const floors = places.map((place) => place.band?.from).filter((grade): grade is string => Boolean(grade));
     const ceilings = places.map((place) => place.band?.to).filter((grade): grade is string => Boolean(grade));
     const next = row.next_role_id ? roleById.get(row.next_role_id) : undefined;
+    const carrier = row.fallback_role_id ? roleById.get(row.fallback_role_id) : undefined;
     const opensAtStage = places.length > 0 ? Math.min(...places.map((place) => place.opensAtStage)) : 9;
 
     return {
@@ -315,6 +331,18 @@ export const getRoles = cache(async (): Promise<Roles> => {
       grades: floors.length > 0 && ceilings.length > 0 ? { from: lowest(floors), to: highest(ceilings) } : null,
       requirements: needs((roleNeeds.data ?? []).filter((need) => need.role_id === row.id)),
       places,
+      echelon: row.echelon ?? "",
+      rate: row.rate ?? "",
+      existsFromStage: row.exists_from_stage ?? 1,
+      carriedBy: carrier ? linkTo(carrier) : null,
+      carries: roleRows
+        .filter((other) => other.fallback_role_id === row.id)
+        .map((other) => ({ ...linkTo(other), stage: other.exists_from_stage ?? 1 }))
+        .sort((a, b) => a.stage - b.stage || a.name.localeCompare(b.name)),
+      specialities: ((qualifications.data ?? []) as { name: string; description: string; speciality_of_role_id: string | null; exists_from_stage: number | null }[])
+        .filter((entry) => entry.speciality_of_role_id === row.id)
+        .map((entry) => ({ name: entry.name, description: entry.description, stage: entry.exists_from_stage ?? 1 }))
+        .sort((a, b) => a.stage - b.stage || a.name.localeCompare(b.name)),
     };
   });
 

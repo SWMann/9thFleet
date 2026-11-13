@@ -96,7 +96,7 @@ before(async () => {
   }
   const posts = [
     ["co", "Bridge", "Commanding Officer"],
-    ["chief", "Gunnery", "Gunnery Chief"],
+    ["chief", "Gunnery", "Lead Gunner"],
     ["gunner", "Gunnery", "Turret Gunner 1"],
     ["engineer", "Engineering", "Engineer 1"],
     ["escortCo", "Escort One", "Commanding Officer"],
@@ -126,9 +126,9 @@ test("the order of battle says which post commands each unit, and which posts le
   // A ship's commanding officer sits on the bridge, and commands the ship.
   assert.equal(commanders["UEES Nexus"], "Commanding Officer, Bridge");
   assert.equal(commanders["Bridge"], "Commanding Officer, Bridge");
-  assert.equal(commanders["Gunnery"], "Gunnery Chief, Gunnery");
+  assert.equal(commanders["Gunnery"], "Lead Gunner, Gunnery");
   assert.equal(commanders["Escort One"], "Commanding Officer, Escort One");
-  assert.equal(commanders["A Flight"], "Flight Lead, A Flight");
+  assert.equal(commanders["A Flight"], "Flight Leader, A Flight");
   assert.equal(commanders["Task Force Jericho"], "Fleet Commander, Fleet Command");
   assert.equal(commanders["UEE 9th Fleet"], "Fleet Commander, Fleet Command");
   // A crew of entry posts has nobody to command it, and a staff of duties has no post that could.
@@ -136,7 +136,7 @@ test("the order of battle says which post commands each unit, and which posts le
   assert.equal(commanders["Fleet Staff"], null);
 
   const leaders = (await fleet.rows("select p.title from public.positions p join public.units u on u.id = p.unit_id where u.name = 'Bridge' and p.is_leader order by 1")).map((row) => row.title);
-  assert.deepEqual(leaders, ["Chief of the Boat", "Commanding Officer", "Executive Officer", "Tactical Officer"]);
+  assert.deepEqual(leaders, ["Commanding Officer", "Coxswain", "Executive Officer", "Officer of the Watch"]);
   assert.equal((await fleet.one("select count(*)::int as n from public.positions where is_leader and kind = 'duty'")).n, 0);
 
   // Only an admin says who commands a unit.

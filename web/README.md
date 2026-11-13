@@ -23,7 +23,7 @@ Then open http://localhost:3000.
 | `npm run typecheck` | Types |
 | `npm run lint` | Code style and common mistakes |
 | `npm run build` | That every page builds |
-| `npm test` | Rules that need no browser. The format of formatted text: what is written reads back the same, and nothing that could run is kept. The service record: lengths of time, time at a rank across posts, and what each change of status and grade is called |
+| `npm test` | Rules that need no browser. The format of formatted text: what is written reads back the same, and nothing that could run is kept. The service record: lengths of time, time at a rank across posts, and what each change of status and grade is called. The responsibility matrix: who carries a role that does not exist yet, and which tasks are a role's at each stage |
 | `npm run e2e` | The whole site in a real browser: signing in, the member pages, applying and the staff pages. Run `npm run build` first |
 
 GitHub runs all five on every push that touches `web/` or the database migrations.
@@ -65,6 +65,7 @@ site makes today and refuses anything else, so a new kind of query shows up as a
 | `/calendar/<key>.ics` | A member's calendar feed, for a calendar app. The key in the address is the member's own, made by the database; no session. See Four small things below |
 | `/profile/record.pdf` | The signed-in member's own service record as a PDF |
 | `/operations/lessons` | The lessons log: what every after-action report says to keep and to change, latest first, for the serving fleet |
+| `/operations/matrix` | Who does what: the types of operation, the situations, and the spine of tasks every operation shares, each task with the role that does it, supervises it, leads it and is consulted and told. `/operations/types/<key>` is one type and its own tasks; `/operations/situations/<slug>` is one situation and its drill. For the serving fleet. See The responsibility matrix below |
 | `/admin/returns` | The monthly strength and readiness returns the database records on the first of each month. Command |
 | `/visit` | Not a page. A public page posts its address here once it has been read, to be counted |
 | `/menu` | The menu as a page, for a browser that is not running scripts |
@@ -327,6 +328,50 @@ correct any entry.
 - **It is a members' page,** so it is in `MEMBER_PAGES` in `lib/supabase/proxy.ts` and in the
   matcher in `proxy.ts`.
 
+## The responsibility matrix
+
+For the serving fleet. The Fleet Commander's workbook of who does what on an operation night is
+kept in the database, where an admin edits it under Structure. Nothing is written twice: a night
+is the spine every operation shares, the module of its type, and whichever drills it throws up.
+
+- **Roles.** The matrix's posts are the fleet's roles. Each says where it sits (fleet, task force,
+  air group, ship, section, individual), whether an officer or a rating holds it, the stage it
+  exists from, and the role that carries its tasks until then; chains run down to a role that
+  exists at launch. These are on the role's public page. The matrix's Launch, Stage 2, Stage 3 and
+  Fleet are the fleet's stages 1, 2, 3 and 4 and above.
+- **Specialities.** A Torpedo Operator is a Gunner with particular kit, so a speciality is a
+  qualification that names its base role (`qualifications.speciality_of_role_id`), not a role. A
+  task may name one; until the speciality's own stage its tasks are the base role's. The training
+  page lists specialities apart, and command writes their lessons like any course's.
+- **Event types** carry what the matrix says of each: family, aim, the stage it opens at, what it
+  needs, its minimum and typical force. The stage is told to the reader and does not stop anyone
+  drafting a type sooner.
+- **Situations** (`situations`): what can land on any operation, who calls it on the net and who
+  owns it.
+- **Standing tasks** (`standing_tasks`, with `standing_task_parts`). A task belongs to the spine,
+  to one type's module or to one situation's drill, has a phase and an echelon, and names the
+  role in each part: does, supervises (command), supervises (technical), leads, consulted,
+  informed. "Standing" tells them from the tasks command writes for each unit of one event.
+- **Reading it.** `lib/matrix-rules.ts` holds the rules, with tests: who carries a role at a
+  stage, what a task resolves to, and which tasks are a role's. `lib/matrix.ts` reads the records
+  as the member asking. Each page shows the fleet as it stands today, and its chips show it at
+  each of the matrix's four sizes (`?stage=`).
+- **A role's page** gains "On an operation night" for a serving reader: what the role does,
+  supervises and leads today, including what it carries for a role that does not exist yet. A
+  visitor is sent none of it, because the database sends the tasks to the serving fleet alone.
+- **A model's page** says, for each station, how many tasks its role does or leads.
+- **An event's page** has a Who does what tab: the spine and the module of the event's type, each
+  part resolved to the role that holds it today and then to whoever is in a post of that role on
+  the roll, a stand-in included. A post that exists and is empty is shown as unfilled, and is not
+  passed up the chain: that is a matter for the stand-in rules. A draft has no roll, so it shows
+  each post's holder as the plan.
+- **Keeping it.** Under Structure an admin edits Situations and Standing tasks. Who has a part in
+  a task is typed as the workbook writes it: role or speciality names, several separated by a
+  semicolon and a space.
+- **Old addresses.** The matrix's names replaced some of the first ones (Helmsman is Helm, the
+  Fighters area is Pilot). `lib/moved.ts` sends a link to an old role or area address on to the
+  new one.
+
 ## Four small things
 
 - **The calendar feed.** A serving member makes themselves a calendar address on their record
@@ -414,11 +459,13 @@ area, a unit or a post is written in the code.
 | Editor | What it keeps |
 | --- | --- |
 | Areas | The areas of work on the roles pages: name, address, group, picture, description and what to read |
-| Roles | What each kind of work is: its summary, what it does, what it needs, what to read and the role it leads to |
+| Roles | What each kind of work is: its summary, what it does, what it needs, what to read and the role it leads to; and its place in the matrix: where it sits, the stage it exists from and the role that carries its tasks until then |
 | Units | The formations, ships and departments, each under the one above |
 | Posts | The places in each unit: title, role, grades, whether a new member can be given it, and what it needs on top of its role |
-| Qualifications | What members earn in training |
-| Event types | The kinds of night the fleet runs: who may draft each, its usual length and weapons state, and its own names for the five sections of its orders |
+| Qualifications | What members earn in training, and which of them is a speciality of a role |
+| Event types | The kinds of night the fleet runs: who may draft each, its usual length and weapons state, its own names for the five sections of its orders, and what the matrix says of it: family, aim, the stage it opens at, what it needs and its minimum and typical force |
+| Situations | What can land on any operation, who calls it on the net and who owns it |
+| Standing tasks | The matrix's tasks: the spine, each type's module and each situation's drill, with who has a part in each |
 | Ranks and grades | What each service calls a grade, and what a member at that grade usually does |
 
 - **A role is a record of its own.** Gunner is one role, on every ship. A post is one place for that

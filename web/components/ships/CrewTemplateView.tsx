@@ -6,9 +6,10 @@ import { stationName, type CrewTemplate, type Fit, type Station } from "@/lib/sh
  * One crew template as a captain would brief it: by department, each
  * station with its seats, how many of them are needed to sail, what it does
  * aboard this model, who stands in for it, and whether the reader could
- * fill it.
+ * fill it. With `tasks`, each station also says how many tasks of an
+ * operation night its role does or leads, with a link to them.
  */
-export function CrewTemplateView({ template, fit }: { template: CrewTemplate; fit: Record<string, Fit> }) {
+export function CrewTemplateView({ template, fit, tasks }: { template: CrewTemplate; fit: Record<string, Fit>; tasks?: Record<string, number> }) {
   const byId = new Map(template.stations.map((station) => [station.id, station]));
   const grouped = template.groups.map((group) => ({ key: group.id, name: group.name, stations: template.stations.filter((station) => station.groupId === group.id) })).filter((group) => group.stations.length > 0);
   const loose = template.stations.filter((station) => station.groupId === null || !template.groups.some((group) => group.id === station.groupId));
@@ -61,13 +62,14 @@ export function CrewTemplateView({ template, fit }: { template: CrewTemplate; fi
                       Seats
                     </th>
                     <th scope="col">What it does</th>
+                    {tasks ? <th scope="col">On the night</th> : null}
                     <th scope="col">Stand-in</th>
                     <th scope="col">You</th>
                   </tr>
                 </thead>
                 <tbody>
                   {part.stations.map((station) => (
-                    <StationRow key={station.id} station={station} standIn={station.standInId ? (byId.get(station.standInId) ?? null) : null} fit={fit[station.roleId]} />
+                    <StationRow key={station.id} station={station} standIn={station.standInId ? (byId.get(station.standInId) ?? null) : null} fit={fit[station.roleId]} tasks={tasks ? (tasks[station.roleId] ?? 0) : null} />
                   ))}
                 </tbody>
               </table>
@@ -79,7 +81,7 @@ export function CrewTemplateView({ template, fit }: { template: CrewTemplate; fi
   );
 }
 
-function StationRow({ station, standIn, fit }: { station: Station; standIn: Station | null; fit: Fit | undefined }) {
+function StationRow({ station, standIn, fit, tasks }: { station: Station; standIn: Station | null; fit: Fit | undefined; tasks: number | null }) {
   return (
     <tr className={station.minimum > 0 ? "crew-essential" : undefined}>
       <th scope="row">
@@ -99,6 +101,19 @@ function StationRow({ station, standIn, fit }: { station: Station; standIn: Stat
         {station.minimum > 0 ? <small>{station.minimum === station.count ? (station.count === 1 ? "needed to sail" : "all needed to sail") : `${station.minimum} needed to sail`}</small> : null}
       </td>
       <td className="crew-brief">{station.brief || <span className="muted">Not written yet</span>}</td>
+      {tasks === null ? null : (
+        <td>
+          {tasks === 0 ? (
+            <span className="muted">No tasks of its own</span>
+          ) : station.roleHref ? (
+            <Link href={`${station.roleHref}#night`}>{tasks === 1 ? "1 task" : `${tasks} tasks`}</Link>
+          ) : tasks === 1 ? (
+            "1 task"
+          ) : (
+            `${tasks} tasks`
+          )}
+        </td>
+      )}
       <td>{standIn ? stationName(standIn) : <span className="muted">None</span>}</td>
       <td>
         <FitChip fit={fit} />

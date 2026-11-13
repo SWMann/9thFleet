@@ -66,7 +66,7 @@ before(async () => {
 
   post.gunner1 = await fleet.positionId("Training Ship", "Gunner 1");
   post.gunner2 = await fleet.positionId("Training Ship", "Gunner 2");
-  post.helm = await fleet.positionId("Training Ship", "Helmsman");
+  post.helm = await fleet.positionId("Training Ship", "Helm");
   post.commander = await fleet.positionId("Fleet Command", "Fleet Commander");
   post.later = await fleet.positionId("Gunnery", "Turret Gunner 1");
   for (const [member, position] of [[who.gunner, post.gunner1], [who.helm, post.helm]]) {
@@ -238,7 +238,7 @@ test("leadership and key posts are filled by whoever runs the event", async () =
   for (const member of [who.spare, who.auxiliary]) await reply(member, id, "attending");
   await reply(who.helm, id, "not_attending");
 
-  // The Helmsman on the training ship is an entry post, so use the one key post there is: the Fleet Commander's.
+  // The Helm on the training ship is an entry post, so use the one key post there is: the Fleet Commander's.
   await reply(who.admin, id, "not_attending");
   await assert.rejects(
     fleet.as(who.spare).query("update public.attendance set stand_in_position_id = $3 where event_id = $1 and member_id = $2", [id, who.spare, post.commander]),

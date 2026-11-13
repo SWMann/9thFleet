@@ -2,6 +2,7 @@ import "server-only";
 import { attemptNames, type Attempt } from "@/lib/activity";
 import { gate } from "@/lib/admin";
 import type { Role, Service, Status } from "@/lib/member";
+import { partOf } from "@/lib/matrix-rules";
 import { hLabel, outcomeNames, returnedNames, type Outcome, type Returned } from "@/lib/operations-form";
 import { plainText } from "@/lib/rich/markdown";
 import { createClient } from "@/lib/supabase/server";
@@ -98,7 +99,7 @@ const TABLES: Record<Exclude<LogKind, "sign-ins" | "refused">, string[]> = {
   structure: [
     "areas", "fleet_roles", "fleet_role_qualifications", "units", "positions", "qualifications", "position_qualifications",
     "grades", "ranks", "fleet_settings", "event_types", "lessons", "ship_models", "crew_templates", "crew_template_stations",
-    "crew_template_groups", "ship_roles", "ship_model_roles",
+    "crew_template_groups", "ship_roles", "ship_model_roles", "situations", "standing_tasks", "standing_task_parts",
   ],
   records: ["members"],
 };
@@ -149,6 +150,11 @@ type Names = {
   shipRole: (id: unknown) => string;
   role: (id: unknown) => string;
   area: (id: unknown) => string;
+  /** A situation of the matrix, and one of its standing tasks as it is written. */
+  situation: (id: unknown) => string;
+  task: (id: unknown) => string;
+  /** What a type of event is called, from its id. */
+  eventTypeById: (id: unknown) => string;
   event: (id: unknown) => string;
   /** What a type of event is called, from its key. */
   eventType: (key: unknown) => string;
@@ -271,7 +277,7 @@ export async function readLog(filters: Filters): Promise<LogPage> {
 
 /** Everything a line needs to name the people and things it mentions. */
 async function readNames(supabase: NonNullable<Awaited<ReturnType<typeof createClient>>>) {
-  const [members, accounts, positions, units, qualifications, events, grades, ranks, roles, areas, eventTypes, eventPosts, objectives, lessons, models, ships, templates, shipRoles, groups, stations] = await Promise.all([
+  const [members, accounts, positions, units, qualifications, events, grades, ranks, roles, areas, eventTypes, eventPosts, objectives, lessons, models, ships, templates, shipRoles, groups, stations, situations, standingTasks] = await Promise.all([
     supabase.from("members").select("id, character_name, service"),
     supabase.from("member_accounts").select("member_id, discord_name"),
     supabase.from("positions").select("id, title, unit_id"),
@@ -282,7 +288,7 @@ async function readNames(supabase: NonNullable<Awaited<ReturnType<typeof createC
     supabase.from("ranks").select("service, grade_code, name"),
     supabase.from("fleet_roles").select("id, name"),
     supabase.from("areas").select("id, name"),
-    supabase.from("event_types").select("key, name"),
+    supabase.from("event_types").select("id, key, name"),
     supabase.from("event_posts").select("id, title"),
     supabase.from("event_objectives").select("id, title"),
     supabase.from("lessons").select("id, name, qualification_id"),
@@ -292,8 +298,10 @@ async function readNames(supabase: NonNullable<Awaited<ReturnType<typeof createC
     supabase.from("ship_roles").select("id, name"),
     supabase.from("crew_template_groups").select("id, name"),
     supabase.from("crew_template_stations").select("id, name, role_id"),
+    supabase.from("situations").select("id, name"),
+    supabase.from("standing_tasks").select("id, task"),
   ]);
-  for (const result of [members, accounts, positions, units, qualifications, events, grades, ranks, roles, areas, eventTypes, eventPosts, objectives, lessons, models, ships, templates, shipRoles, groups, stations]) {
+  for (const result of [members, accounts, positions, units, qualifications, events, grades, ranks, roles, areas, eventTypes, eventPosts, objectives, lessons, models, ships, templates, shipRoles, groups, stations, situations, standingTasks]) {
     if (result.error) throw new Error(`The names for the log could not be read: ${result.error.message}`);
   }
 
@@ -327,6 +335,9 @@ async function readNames(supabase: NonNullable<Awaited<ReturnType<typeof createC
   const stationName = new Map((stations.data ?? []).map((row) => [row.id as string, (row.name as string) || (roleName.get(row.role_id as string) ?? "a role")]));
   const areaName = new Map((areas.data ?? []).map((row) => [row.id as string, row.name as string]));
   const typeName = new Map((eventTypes.data ?? []).map((row) => [row.key as string, row.name as string]));
+  const typeNameById = new Map((eventTypes.data ?? []).map((row) => [row.id as string, row.name as string]));
+  const situationName = new Map((situations.data ?? []).map((row) => [row.id as string, row.name as string]));
+  const taskWords = new Map((standingTasks.data ?? []).map((row) => [row.id as string, row.task as string]));
   const extraPostTitle = new Map((eventPosts.data ?? []).map((row) => [row.id as string, row.title as string]));
   const objectiveTitle = new Map((objectives.data ?? []).map((row) => [row.id as string, row.title as string]));
   const order = new Map((grades.data ?? []).map((row) => [row.code as string, row.sort_order as number]));
@@ -334,6 +345,9 @@ async function readNames(supabase: NonNullable<Awaited<ReturnType<typeof createC
 
   const names: Names = {
     member: (id) => (typeof id === "string" ? (memberName.get(id) ?? "someone whose record is gone") : "someone"),
+    situation: (id) => (typeof id === "string" ? (situationName.get(id) ?? "a situation that is gone") : "a situation"),
+    task: (id) => (typeof id === "string" ? `"${taskWords.get(id) ?? "a task that is gone"}"` : "a task"),
+    eventTypeById: (id) => (typeof id === "string" ? (typeNameById.get(id) ?? "a type that is gone") : "a type"),
     service: (id) => (typeof id === "string" ? (memberService.get(id) ?? null) : null),
     post: (id) => (typeof id === "string" ? (postName.get(id) ?? "a post that is gone") : "a post"),
     unit: (id) => (typeof id === "string" ? (unitName.get(id) ?? "a unit that is gone") : "no unit"),
@@ -408,7 +422,10 @@ function shown(key: string, value: unknown, names: Names, table: string): string
     if (key === "stand_in_id") return names.station(value);
     if (key === "objective_id") return names.objective(value);
     if (key === "event_post_id") return names.extraPost(value);
-    if (key === "role_id" || key === "next_role_id") return names.role(value);
+    if (key === "role_id" || key === "next_role_id" || key === "fallback_role_id" || key === "speciality_of_role_id" || key === "called_by_role_id" || key === "owned_by_role_id") return names.role(value);
+    if (key === "situation_id") return names.situation(value);
+    if (key === "event_type_id") return names.eventTypeById(value);
+    if (key === "task_id") return names.task(value);
     if (key === "area_id") return names.area(value);
     if (key === "event_id" || key === "copied_from") return names.event(value);
     if (key === "kind" && table === "events") return names.eventType(value);
@@ -573,6 +590,28 @@ function describeChange(row: AuditRow, names: Names): LogLine | null {
       if (row.action === "insert") return line("structure", `${actor} added the ship role ${now.name}`);
       if (row.action === "delete") return line("structure", `${actor} removed the ship role ${was.name}`);
       return line("structure", `${actor} changed the ship role ${was.name}`, changes(row, names));
+    }
+
+    case "situations": {
+      if (row.action === "insert") return line("structure", `${actor} added the situation ${now.name}`);
+      if (row.action === "delete") return line("structure", `${actor} removed the situation ${was.name}`);
+      return line("structure", `${actor} changed the situation ${was.name}`, changes(row, names));
+    }
+
+    case "standing_tasks": {
+      const home = any.situation_id ? `the ${names.situation(any.situation_id)} drill` : any.event_type_id ? `the ${names.eventTypeById(any.event_type_id)} module` : "the spine";
+      if (row.action === "insert") return line("structure", `${actor} added a standing task to ${home}: "${now.task}"`);
+      if (row.action === "delete") return line("structure", `${actor} removed a standing task from ${home}: "${was.task}"`);
+      return line("structure", `${actor} changed a standing task of ${home}: "${was.task}"`, changes(row, names));
+    }
+
+    case "standing_task_parts": {
+      const part = partOf(String(any.part))?.name.toLowerCase() ?? "a part";
+      const who = any.qualification_id ? `${names.qualification(any.qualification_id)} (${names.role(any.role_id)})` : names.role(any.role_id);
+      const task = names.task(any.task_id);
+      if (row.action === "insert") return line("structure", `${actor} named the ${who} under ${part} for the task ${task}`);
+      if (row.action === "delete") return line("structure", `${actor} took the ${who} off ${part} for the task ${task}`);
+      return line("structure", `${actor} changed who is under ${part} for the task ${task}`, changes(row, names, ["task_id"]));
     }
 
     case "ship_model_roles": {
@@ -870,7 +909,7 @@ function describeChange(row: AuditRow, names: Names): LogLine | null {
         return line("operations", `${actor} reopened a piracy report`);
       }
       if (changed("event_id")) {
-        return line("operations", now.event_id ? `${actor} drafted ${names.event(now.event_id)} from a piracy report` : "The Response event drafted from a piracy report was deleted");
+        return line("operations", now.event_id ? `${actor} drafted ${names.event(now.event_id)} from a piracy report` : "The quick reaction drafted from a piracy report was deleted");
       }
       if (changed("handled_by") && !now.handled_by) {
         return line("operations", "The member who had handled a piracy report was deleted, and their name was cleared from it");

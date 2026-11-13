@@ -3,7 +3,8 @@
 import { useActionState } from "react";
 import { RichField } from "@/components/rich/RichField";
 import type { EditRecord, Field, Option } from "@/lib/structure";
-import { removeRecord, saveNeeds, saveRecord, type EditResult } from "./actions";
+import { parts as matrixParts } from "@/lib/matrix-rules";
+import { removeRecord, saveNeeds, saveParts, saveRecord, type EditResult } from "./actions";
 
 const untouched: EditResult = { ok: false, message: "" };
 
@@ -15,7 +16,7 @@ function Result({ result }: { result: EditResult }) {
   );
 }
 
-type SheetInfo = { key: string; one: string; needsAbout: string | null };
+type SheetInfo = { key: string; one: string; needsAbout: string | null; partsAbout: string | null };
 
 /**
  * One sheet of the fleet's structure: a way to add a record, then every record
@@ -27,14 +28,24 @@ export function Editor({
   fields,
   records,
   qualifications,
+  holders,
 }: {
   sheet: SheetInfo;
   fields: Field[];
   records: EditRecord[];
   qualifications: Option[];
+  /** For a sheet whose records have parts: every name a part may hold. */
+  holders: string[];
 }) {
   return (
     <>
+      {sheet.partsAbout ? (
+        <datalist id="holders">
+          {holders.map((name) => (
+            <option value={name} key={name} />
+          ))}
+        </datalist>
+      ) : null}
       <details className="record record-new">
         <summary>Add {/^([aeio]|u(?!ni))/.test(sheet.one) ? "an" : "a"} {sheet.one}</summary>
         <div className="record-body">
@@ -57,6 +68,7 @@ export function Editor({
               <div className="record-body">
                 <RecordForm sheet={sheet} fields={fields} record={record} />
                 {sheet.needsAbout ? <NeedsForm sheet={sheet} record={record} qualifications={qualifications} /> : null}
+                {sheet.partsAbout ? <PartsForm sheet={sheet} record={record} /> : null}
                 <RemoveForm sheet={sheet} record={record} />
               </div>
             </details>
@@ -132,7 +144,7 @@ function RecordForm({ sheet, fields, record }: { sheet: SheetInfo; fields: Field
                 spellCheck={field.kind === "long"}
               />
             ) : field.kind === "choice" || field.kind === "record" ? (
-              <select id={name} name={field.key} defaultValue={held(field.key)} required={field.required} aria-describedby={described}>
+              <select id={name} name={field.key} defaultValue={field.kind === "choice" ? starts(field) : held(field.key)} required={field.required} aria-describedby={described}>
                 {field.required && record ? null : <option value="">{field.required ? "Choose one" : "None"}</option>}
                 {field.options
                   // A role cannot lead to itself, nor a unit sit under itself.
@@ -215,6 +227,51 @@ function NeedsForm({ sheet, record, qualifications }: { sheet: SheetInfo; record
       <div className="form-end">
         <button className="button button-quiet" type="submit" disabled={pending}>
           {pending ? "Saving" : "Save what it needs"}
+        </button>
+        <Result result={result} />
+      </div>
+    </form>
+  );
+}
+
+/** Who has a part in a standing task: names, as the workbook writes them. */
+function PartsForm({ sheet, record }: { sheet: SheetInfo; record: EditRecord }) {
+  const [result, action, pending] = useActionState(saveParts, untouched);
+  return (
+    <form action={action} className="record-needs fields fields-wide" key={result.stamp ?? 0}>
+      <input type="hidden" name="sheet" value={sheet.key} />
+      <input type="hidden" name="id" value={record.id} />
+      <fieldset>
+        <legend>Who has a part in it</legend>
+        <p className="hint">{sheet.partsAbout}</p>
+        {matrixParts.map((part) => {
+          const name = `${record.id}-part-${part.key}`;
+          return (
+            <div className="field" key={part.key}>
+              <label htmlFor={name}>
+                {part.name}
+                {part.key === "does" || part.key === "leads" ? null : <span className="optional"> (optional)</span>}
+              </label>
+              <p className="hint" id={`${name}-hint`}>
+                {part.about}
+              </p>
+              <input
+                id={name}
+                name={part.key}
+                type="text"
+                maxLength={600}
+                defaultValue={result.values?.[part.key] ?? record.parts?.[part.key] ?? ""}
+                list={part.single ? "holders" : undefined}
+                autoComplete="off"
+                aria-describedby={`${name}-hint`}
+              />
+            </div>
+          );
+        })}
+      </fieldset>
+      <div className="form-end">
+        <button className="button button-quiet" type="submit" disabled={pending}>
+          {pending ? "Saving" : "Save who has a part"}
         </button>
         <Result result={result} />
       </div>

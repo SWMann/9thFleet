@@ -179,7 +179,7 @@
   {
    "id": "9c287218-54ab-401c-aa66-7b71b85b98a5",
    "unit_id": "9d7f993f-c745-42dc-a515-6bca7450ee34",
-   "title": "Flight Deck Chief",
+   "title": "Deck Chief",
    "kind": "primary",
    "nominal_grade": "E5",
    "min_grade": "E4",
@@ -191,7 +191,7 @@
   {
    "id": "12c4a9f5-88c7-448f-ba5a-c063e7ae4536",
    "unit_id": "49478a9d-a0fa-42b7-bea7-ea8b1265b94f",
-   "title": "Flight Lead",
+   "title": "Flight Leader",
    "kind": "primary",
    "nominal_grade": "O2",
    "min_grade": "O1",
@@ -203,7 +203,7 @@
   {
    "id": "2d5222e1-8205-474f-b857-74cb6c382376",
    "unit_id": "ee95b875-005a-4bbb-a32a-9a3360099473",
-   "title": "Gunnery Chief",
+   "title": "Lead Gunner",
    "kind": "primary",
    "nominal_grade": "E5",
    "min_grade": "E4",
@@ -215,7 +215,7 @@
   {
    "id": "f0fb126a-8423-4411-8dd4-eeb602007b6c",
    "unit_id": "ec6709e2-a034-4e96-8cf0-321f7a6fffab",
-   "title": "Helmsman",
+   "title": "Helm",
    "kind": "primary",
    "nominal_grade": "E2",
    "min_grade": "E2",
@@ -227,7 +227,7 @@
   {
    "id": "744e5df0-ea74-4e91-a5b9-06b7788a7640",
    "unit_id": "55663075-5abc-4ea4-8e47-14e3027d2408",
-   "title": "Master-at-Arms",
+   "title": "Security Lead",
    "kind": "primary",
    "nominal_grade": "E5",
    "min_grade": "E4",
@@ -263,7 +263,7 @@
   {
    "id": "ec877aa6-d8bd-426e-a4eb-8540db3baf75",
    "unit_id": "9d7f993f-c745-42dc-a515-6bca7450ee34",
-   "title": "Deck Hand",
+   "title": "Deck Crew",
    "kind": "primary",
    "nominal_grade": "E2",
    "min_grade": "E2",
@@ -335,7 +335,7 @@
   {
    "id": "3345887b-5c41-4d62-aefb-58cc7ff8fc52",
    "unit_id": "c4e7c296-5e43-4c46-b52a-e1f794fdf9e3",
-   "title": "Senior Engineer",
+   "title": "Lead Engineer",
    "kind": "primary",
    "nominal_grade": "E4",
    "min_grade": "E3",
@@ -419,7 +419,7 @@
   {
    "id": "830ea274-31a4-4b11-ac47-4cb8656307c3",
    "unit_id": "4cbe21e0-0a76-4f6f-9684-7d40b8e432b6",
-   "title": "Tactical Officer",
+   "title": "Officer of the Watch",
    "kind": "primary",
    "nominal_grade": "O2",
    "min_grade": "O1",
@@ -443,7 +443,7 @@
   {
    "id": "9ed92f3a-b45c-4564-9001-5e285d06eed6",
    "unit_id": "4cbe21e0-0a76-4f6f-9684-7d40b8e432b6",
-   "title": "Chief of the Boat",
+   "title": "Coxswain",
    "kind": "primary",
    "nominal_grade": "E6",
    "min_grade": "E5",
@@ -563,7 +563,7 @@
   {
    "id": "e60f7289-4c73-4c99-b13e-dd112e5e4f5c",
    "unit_id": "4cbe21e0-0a76-4f6f-9684-7d40b8e432b6",
-   "title": "Helmsman",
+   "title": "Helm",
    "kind": "primary",
    "nominal_grade": "E5",
    "min_grade": "E4",
