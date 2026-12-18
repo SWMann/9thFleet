@@ -61,8 +61,13 @@ test("every course has its lessons in order, and what it requires first, for the
      left join public.lessons l on l.qualification_id = q.id
      group by q.code, r.code order by q.code`,
   );
+  // The matrix's specialities are qualifications too, and have no lessons until command writes them.
+  const specialities = await fleet.rows("select code from public.qualifications where speciality_of_role_id is not null");
+  assert.equal(specialities.length, 13);
+  const speciality = new Set(specialities.map((row) => row.code));
+  assert.deepEqual(courses.filter((course) => speciality.has(course.code) && (course.requires !== null || course.lessons !== 0)), []);
   assert.deepEqual(
-    courses.map((course) => [course.code, course.requires, course.lessons]),
+    courses.filter((course) => !speciality.has(course.code)).map((course) => [course.code, course.requires, course.lessons]),
     [
       ["commission", "navy-crew", 6],
       ["induction", null, 5],

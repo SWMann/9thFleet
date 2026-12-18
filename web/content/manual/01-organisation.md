@@ -21,7 +21,7 @@ Tables show each post's nominal grade. Every post has a band around it, so a mem
 - **Joining a post.** A member takes a post at their current grade if it is inside the band, or at the bottom of the band if not.
 - **Limits.** Enlisted bands stop at E7 and officer bands start at O1. Moving from enlisted to officer always needs the cadet course.
 - **Fixed grades.** Commanders of squadrons and larger formations hold the nominal grade only.
-- **Authority follows the post.** A Tactical Officer promoted to Lieutenant still answers to the Executive Officer.
+- **Authority follows the post.** An Officer of the Watch promoted to Lieutenant still answers to the Executive Officer.
 
 Promotion beyond the band still needs a vacancy in a higher post.
 
@@ -138,23 +138,23 @@ The flagship has 25 posts, sized for an Idris frigate. Crew numbers here and for
 | --- | --- | --- |
 | Commanding Officer | O4 | 1 |
 | Executive Officer | O3 | 1 |
-| Tactical Officer | O2 | 1 |
-| Chief of the Boat | E6 | 1 |
+| Officer of the Watch | O2 | 1 |
+| Coxswain | E6 | 1 |
 | Chief Engineer | E6 | 1 |
-| Helmsman | E5 | 1 |
-| Gunnery Chief | E5 | 1 |
-| Flight Deck Chief | E5 | 1 |
-| Master-at-Arms | E5 | 1 |
+| Helm | E5 | 1 |
+| Lead Gunner | E5 | 1 |
+| Deck Chief | E5 | 1 |
+| Security Lead | E5 | 1 |
 | Navigator | E4 | 1 |
 | Signaller | E4 | 1 |
-| Senior Engineer | E4 | 1 |
+| Lead Engineer | E4 | 1 |
 | Medic | E4 | 1 |
 | Turret Gunner | E2 to E4 | 7 |
 | Remote Weapons Operator | E2 to E4 | 2 |
 | Engineer | E2 to E4 | 2 |
-| Deck Hand | E2 to E4 | 1 |
+| Deck Crew | E2 to E4 | 1 |
 
-The minimum watch bill is eight, which is the Idris's listed minimum crew: Commanding Officer, Helmsman, Tactical Officer, one engineer and four turret gunners. The Navigator is the backup helm and also works sensors and route planning.
+The minimum watch bill is eight, which is the Idris's listed minimum crew: Commanding Officer, Helm, Officer of the Watch, one engineer and four turret gunners. The Navigator is the backup helm and also works sensors and route planning.
 
 The four posts at E2 to E4 are the entry positions a new member applies for.
 
@@ -244,7 +244,7 @@ Task Force Jericho opens posts stage by stage, starting with seven on a training
 | Stage | Active strength | Posts that open |
 | --- | --- | --- |
 | 1 Cadre | 1 to 7 | Fleet Commander, who also commands the training ship. Helm, one engineer and up to four gunners. |
-| 2 Ship's company | 8 to 15 | The UEES Nexus watch bill of eight. Then the Executive Officer, Chief Engineer, Gunnery Chief, Signaller, Medic and more gunners. The first Instructors. |
+| 2 Ship's company | 8 to 15 | The UEES Nexus watch bill of eight. Then the Executive Officer, Chief Engineer, Lead Gunner, Signaller, Medic and more gunners. The first Instructors. |
 | 3 Ship and air wing | 16 to 30 | The full flagship crew of 25. The first section of A Flight, four pilots. One gunship escort. Staff section heads. |
 | 4 Task group | 31 to 55 | A second escort. The lift flight. The Army's first section, then its first platoon. The planners. |
 | 5 Task force | 56 to 90 | The rest of A Flight. The support flight. The Marine ship security detachment. A corvette as the second major crew. |

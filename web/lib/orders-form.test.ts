@@ -61,7 +61,7 @@ test("the week's record is written as lists, naming each member the way the edit
     composeRoutineOrders({
       ...empty,
       appointments: [
-        { member: ADA, post: "Helmsman", unit: "Training Ship", rank: "Leading Starman", acting: true, on: "2026-10-10", what: "appointed" },
+        { member: ADA, post: "Helm", unit: "Training Ship", rank: "Leading Starman", acting: true, on: "2026-10-10", what: "appointed" },
         { member: KIT, post: "Gunner 2", unit: "Training Ship", rank: null, acting: false, on: "2026-10-11", what: "left" },
         { member: KIT, post: "Signals watch", unit: "Training Ship", rank: null, acting: false, on: "2026-10-12", what: "appointed" },
       ],
@@ -87,7 +87,7 @@ test("the week's record is written as lists, naming each member the way the edit
     }),
   );
   const text = plainOf(blocks);
-  assert.match(text, /@Ada Vance appointed Helmsman, Training Ship, as acting Leading Starman, from 10 October 2026\./);
+  assert.match(text, /@Ada Vance appointed Helm, Training Ship, as acting Leading Starman, from 10 October 2026\./);
   assert.match(text, /@Kit \*Marlow\* left Gunner 2, Training Ship, on 11 October 2026\./);
   assert.match(text, /@Kit \*Marlow\* appointed Signals watch, Training Ship, from 12 October 2026\./);
   assert.match(text, /@Ada Vance promoted to Able Starman \(E3\) from 12 October 2026\./);

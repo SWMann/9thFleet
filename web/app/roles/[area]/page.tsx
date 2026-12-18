@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { RichLine } from "@/components/rich/Rich";
 import { plainText } from "@/lib/rich/markdown";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { Icon } from "@/components/Icon";
 import { ManualBar } from "@/components/manual/ManualBar";
 import { Reading } from "@/components/manual/Reading";
 import { PageHead } from "@/components/PageHead";
 import { RoleChips } from "@/components/roles/RoleChips";
+import { movedArea } from "@/lib/moved";
 import { count, getRoles, gradeSpan, shipsOf, type Role } from "@/lib/roles";
 
 type Props = PageProps<"/roles/[area]">;
@@ -18,7 +19,11 @@ async function find(params: Props["params"]) {
   const result = await getRoles();
   if (result.state === "no-database") return { state: "no-database" as const };
   const area = result.areas.find((entry) => entry.slug === slug);
-  if (!area) return { state: "not-found" as const };
+  if (!area) {
+    // An area the matrix renamed keeps its old address, which sends the reader on.
+    const moved = movedArea(slug);
+    return moved && result.areas.some((entry) => entry.slug === moved) ? { state: "moved" as const, to: `/roles/${moved}` } : { state: "not-found" as const };
+  }
   return { state: "ready" as const, area, stage: result.stage };
 }
 
@@ -44,6 +49,7 @@ async function Area({ params }: { params: Props["params"] }) {
   if (found.state === "no-database") {
     return <PageHead picture="roles" title={<strong>Roles</strong>} lead="This site is not connected to the fleet's database yet." />;
   }
+  if (found.state === "moved") permanentRedirect(found.to);
   if (found.state === "not-found") notFound();
   const { area, stage } = found;
 

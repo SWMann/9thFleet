@@ -48,20 +48,23 @@ before(async () => {
 });
 after(() => fleet.close());
 
-test("the roadmap's five types are there, and only training is open to instructors", async () => {
+test("the matrix's sixteen types and the roadmap's tasked PvE are there, and only training is open to instructors", async () => {
   const types = await fleet.rows("select key, name, instructors_may_draft from public.event_types order by sort_order");
-  assert.deepEqual(types, [
-    { key: "training", name: "Training evolution", instructors_may_draft: true },
-    { key: "patrol", name: "Patrol", instructors_may_draft: false },
-    { key: "response", name: "Response", instructors_may_draft: false },
-    { key: "strike", name: "Strike", instructors_may_draft: false },
-    { key: "tasked_pve", name: "Tasked PvE", instructors_may_draft: false },
-  ]);
+  assert.deepEqual(
+    types.map((type) => type.key),
+    [
+      "patrol", "response", "sweep", "escort", "search_and_rescue", "training", "strike", "interdiction", "seizure", "show_of_force",
+      "defence", "reconnaissance", "logistics_run", "arranged_engagement", "ground_assault", "landing", "tasked_pve",
+    ],
+  );
+  // The roadmap's response is the matrix's quick reaction, under the key its events hold.
+  assert.equal(types[1].name, "Quick reaction");
+  assert.deepEqual(types.filter((type) => type.instructors_may_draft).map((type) => type.key), ["training"]);
 });
 
 test("the serving fleet reads the event types, and nobody outside it does", async () => {
   const sees = async (actor) => (await actor.rows("select key from public.event_types")).length;
-  assert.equal(await sees(fleet.as(who.gunner)), 5);
+  assert.equal(await sees(fleet.as(who.gunner)), 17);
   assert.equal(await sees(fleet.as(who.applicant)), 0);
   await assert.rejects(fleet.visitor().query("select * from public.event_types"), /permission denied/);
 });

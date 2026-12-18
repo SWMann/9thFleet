@@ -22,7 +22,7 @@ The home chain has five levels from the Fleet Commander to the team. Each comman
 | Fleet | Fleet Commander | Fleet Master Chief | 1,429 |
 | Battle group | Rear Admiral | Battle Group Master Chief | 564 |
 | Squadron, battalion or Marine company | Commodore, Lieutenant Colonel or Captain | Squadron chief, Sergeant Major or Gunnery Sergeant | 124, 173 or 85 |
-| Ship, flight, rifle company or platoon | Commanding officer, flight lead, or company or platoon commander | Chief of the Boat or platoon sergeant | 5 to 65 |
+| Ship, flight, rifle company or platoon | Commanding officer, flight lead, or company or platoon commander | Coxswain or platoon sergeant | 5 to 65 |
 | Team | Team leader, section leader or skipper | None | 3 to 8 |
 
 - **Span.** No commander directs more than about seven people. Above that, the deputy takes a share.
@@ -63,7 +63,7 @@ When a commander is away, one person steps up and the ripple below is kept as sh
 | More than 60 days | A new appointment | Released, or confirmed in the new post | Substantive | Routine orders |
 
 - **Two levels at most.** A step-up creates an acting commander and, at most, an acting deputy. Everything below that is handled by stand-ins on the night, so the rest of the chain does not move.
-- **Succession list.** Every unit publishes a list three deep. For the flagship it is the Executive Officer, the Tactical Officer and the Chief of the Boat.
+- **Succession list.** Every unit publishes a list three deep. For the flagship it is the Executive Officer, the Officer of the Watch and the Coxswain.
 - **Protected post.** Anyone who steps up goes back to their own post when the commander returns. Nobody loses a post by covering.
 - **Up the chain.** The next commander up is told who is covering, and deals with that person as the commander.
 - **Down the chain.** The unit is told at muster who has command. Orders from the stand-in carry the same weight.

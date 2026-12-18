@@ -194,7 +194,7 @@ test("stage 1 opens the Fleet Commander, six crew positions and two duties", asy
       "Training Ship: Gunner 2",
       "Training Ship: Gunner 3",
       "Training Ship: Gunner 4",
-      "Training Ship: Helmsman",
+      "Training Ship: Helm",
     ],
   );
 });

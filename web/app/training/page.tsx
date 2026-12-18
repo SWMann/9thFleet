@@ -62,10 +62,12 @@ async function Training({ asked }: { asked: Asked }) {
   const { courses, mine, held, instructor, awaiting, chosen, serving, names } = result;
   const started = courses.filter((course) => !held.has(course.id) && course.lessons.some((lesson) => mine.has(lesson.id)));
   const heldCount = courses.filter((course) => held.has(course.id)).length;
+  const specialities = courses.filter((course) => course.speciality).length;
+  const main = courses.length - specialities;
   const lead =
     courses.length === 0
       ? "No course has been written yet."
-      : `${courses.length} ${courses.length === 1 ? "course" : "courses"}. You hold ${heldCount === 0 ? "none yet" : heldCount === 1 ? "one qualification" : `${heldCount} qualifications`}${started.length > 0 ? `, and are in training for ${started.map((course) => course.name).join(", ")}` : ""}.`;
+      : `${main} ${main === 1 ? "course" : "courses"}${specialities > 0 ? ` and ${specialities} ${specialities === 1 ? "speciality" : "specialities"}` : ""}. You hold ${heldCount === 0 ? "none yet" : heldCount === 1 ? "one qualification" : `${heldCount} qualifications`}${started.length > 0 ? `, and are in training for ${started.map((course) => course.name).join(", ")}` : ""}.`;
 
   return (
     <>
@@ -88,10 +90,28 @@ async function Training({ asked }: { asked: Asked }) {
           and awards the qualification once every lesson is signed off. A course that requires another waits for it.
         </p>
         <ul className="courses">
-          {courses.map((course) => (
-            <CourseCard key={course.id} course={course} passes={mine} held={held.has(course.id)} names={names} own />
-          ))}
+          {courses
+            .filter((course) => !course.speciality)
+            .map((course) => (
+              <CourseCard key={course.id} course={course} passes={mine} held={held.has(course.id)} names={names} own />
+            ))}
         </ul>
+        {courses.some((course) => course.speciality) ? (
+          <>
+            <h3 className="record-group">Specialities</h3>
+            <p className="intro">
+              A speciality is a role with particular kit: a Torpedo Operator is a Gunner who holds the qualification. Each is earned like any other course,
+              and a task or a crew may ask for it.
+            </p>
+            <ul className="courses">
+              {courses
+                .filter((course) => course.speciality)
+                .map((course) => (
+                  <CourseCard key={course.id} course={course} passes={mine} held={held.has(course.id)} names={names} own />
+                ))}
+            </ul>
+          </>
+        ) : null}
       </section>
 
       {instructor ? (

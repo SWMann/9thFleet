@@ -135,7 +135,7 @@ test("a post taken up in the past starts its grade on the day the post started",
 
 test("confirming an acting appointment adds a line, and a duty adds none", async () => {
   const id = await crewMember("Wings");
-  const flight = await appoint(who.command, id, await fleet.positionId("A Flight", "Flight Lead"), { acting: true });
+  const flight = await appoint(who.command, id, await fleet.positionId("A Flight", "Flight Leader"), { acting: true });
   await fleet.qualify(id, "commission");
   assert.equal(await fleet.as(who.command).changed("update public.assignments set acting = false where id = $1", [flight.id]), 1);
   const lines = await gradeLines(flight.id);
@@ -203,7 +203,7 @@ test("nobody writes the record through the API, whatever they hold", async () =>
 
 test("a serving member reads who holds a post now, and not a post someone has left", async () => {
   const id = await crewMember("Mover");
-  const first = await appoint(who.command, id, await fleet.positionId("Training Ship", "Helmsman"));
+  const first = await appoint(who.command, id, await fleet.positionId("Training Ship", "Helm"));
   const reader = fleet.as(who.member);
   assert.equal(await count(reader, "assignments", "id = $1", [first.id]), 1, "a post held now is on the order of battle");
 
@@ -314,7 +314,7 @@ test("what an instructor writes on an award is sent to nobody", async () => {
 
 test("the record's days are days in UTC, whatever time zone a request asks for", async () => {
   const id = await crewMember("Far east");
-  const post = await openPost("Helmsman");
+  const post = await openPost("Helm");
   // Kiritimati is 14 hours ahead of UTC and Niue 11 behind, so one of the two is always on another day.
   for (const zone of ["Pacific/Kiritimati", "Pacific/Niue"]) {
     const asStaff = (actor, text, params) =>

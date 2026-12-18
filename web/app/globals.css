@@ -8309,3 +8309,76 @@ a.mention:hover {
   flex-wrap: wrap;
   gap: 6px;
 }
+
+/* The responsibility matrix: tasks by phase, with who has each part. */
+
+.matrix-phase + .matrix-phase {
+  margin-top: 28px;
+}
+
+.matrix-phase h3 {
+  margin: 0 0 8px;
+  color: var(--text-3);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.data-matrix tbody th {
+  min-width: 17em;
+  max-width: 26em;
+}
+
+.data-matrix td {
+  min-width: 9.5em;
+}
+
+.data-matrix tbody th .chip {
+  margin-top: 6px;
+}
+
+/* One role, or one person, in a cell that may hold several. */
+.matrix-holder {
+  display: block;
+}
+
+.matrix-holder + .matrix-holder {
+  margin-top: 8px;
+}
+
+.matrix-holder strong {
+  color: var(--white);
+  font-weight: 600;
+}
+
+.matrix-yours th {
+  border-left: 3px solid var(--green);
+}
+
+.matrix-drills {
+  margin: 0 0 20px;
+}
+
+.filters + .matrix-phase,
+.matrix-drills + .matrix-phase {
+  margin-top: 16px;
+}
+
+/* A short list on a role's page: its specialities, and the roles it carries. */
+.matrix-list {
+  display: grid;
+  gap: 10px;
+  max-width: 46rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.matrix-list li {
+  padding: 12px 16px 12px 18px;
+  border-left: 3px solid var(--seam-2);
+  border-radius: 0 4px 4px 0;
+  background: var(--panel);
+  color: var(--text);
+}

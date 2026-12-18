@@ -2,13 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { RichLine } from "@/components/rich/Rich";
 import { plainText } from "@/lib/rich/markdown";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { Icon } from "@/components/Icon";
 import { ManualBar } from "@/components/manual/ManualBar";
+import { RoleTasks } from "@/components/matrix/RoleTasks";
 import { Reading } from "@/components/manual/Reading";
 import { PageHead } from "@/components/PageHead";
 import { RoleChips } from "@/components/roles/RoleChips";
+import { echelonName, rates } from "@/lib/matrix-rules";
+import { movedRole } from "@/lib/moved";
 import { count, getRoles, gradeSpan, placeName, rankSpan, shipsOf, type AreaWithRoles, type Place, type Role, type RoleLink } from "@/lib/roles";
 
 type Props = PageProps<"/roles/[area]/[role]">;
@@ -19,7 +22,12 @@ async function find(params: Props["params"]) {
   if (result.state === "no-database") return { state: "no-database" as const };
   const area = result.areas.find((entry) => entry.slug === areaSlug);
   const role = area?.roles.find((entry) => entry.slug === roleSlug);
-  if (!area || !role) return { state: "not-found" as const };
+  if (!area || !role) {
+    // A role the matrix renamed keeps its old address, which sends the reader on.
+    const moved = movedRole(areaSlug, roleSlug);
+    const now = result.areas.flatMap((entry) => entry.roles).find((entry) => entry.slug === moved);
+    return now ? { state: "moved" as const, to: `/roles/${now.area}/${now.slug}` } : { state: "not-found" as const };
+  }
   const everyRole = result.areas.flatMap((entry) => entry.roles);
   return { state: "ready" as const, area, role, stage: result.stage, everyRole };
 }
@@ -48,6 +56,9 @@ export default function RolePage({ params }: Props) {
 function leadOf(role: Role, area: AreaWithRoles): string {
   if (role.summary) return role.summary;
   if (role.kind === "duty") return `A secondary duty in ${area.name}, held as well as a post.`;
+  if (role.posts === 0 && role.carriedBy) {
+    return `A role in ${area.name}, from stage ${role.existsFromStage}. Until then the ${role.carriedBy.name} carries its work.`;
+  }
   if (role.posts === 0) return `A role in ${area.name}. It has no posts in the order of battle yet.`;
   return `A role in ${area.name}, with ${count(role.posts, "post", "posts")} on ${listOf(shipsOf(role))}.`;
 }
@@ -60,8 +71,10 @@ async function RoleCard({ params }: { params: Props["params"] }) {
   if (found.state === "no-database") {
     return <PageHead picture="roles" slim title={<strong>Role</strong>} lead="This site is not connected to the fleet's database yet." />;
   }
+  if (found.state === "moved") permanentRedirect(found.to);
   if (found.state === "not-found") notFound();
   const { area, role, stage, everyRole } = found;
+  const rate = rates.find((entry) => entry.key === role.rate)?.name ?? null;
   const ships = shipsOf(role);
   const others = area.roles.filter((entry) => entry.slug !== role.slug);
   const openTo = role.places.map((place) => place.openTo).find(Boolean) ?? null;
@@ -132,6 +145,28 @@ async function RoleCard({ params }: { params: Props["params"] }) {
               </dd>
             </div>
           ) : null}
+          {role.echelon ? (
+            <div>
+              <dt>Sits at</dt>
+              <dd>
+                {echelonName(role.echelon)}
+                {rate ? <span className="aside">{rate} role</span> : null}
+              </dd>
+            </div>
+          ) : null}
+          {role.echelon ? (
+            <div>
+              <dt>Exists from</dt>
+              <dd>
+                {role.existsFromStage <= 1 ? "Launch" : `Stage ${role.existsFromStage}`}
+                {role.carriedBy ? (
+                  <span className="aside">
+                    Until then the <Link href={`/roles/${role.carriedBy.area}/${role.carriedBy.slug}`}>{role.carriedBy.name}</Link> carries its tasks
+                  </span>
+                ) : null}
+              </dd>
+            </div>
+          ) : null}
           <div>
             <dt>{role.kind === "duty" ? "Held on" : "Found on"}</dt>
             <dd>
@@ -195,6 +230,47 @@ async function RoleCard({ params }: { params: Props["params"] }) {
           </ul>
         </section>
       ) : null}
+
+      {role.specialities.length > 0 ? (
+        <section className="wrap band" aria-labelledby="specialities">
+          <h2 id="specialities">
+            Its <strong>specialities</strong>
+          </h2>
+          <p className="intro">
+            A speciality is a {role.name} with particular kit. It is a qualification its holder earns, not a post of its own, and a crew may ask for it.
+          </p>
+          <ul className="matrix-list">
+            {role.specialities.map((speciality) => (
+              <li key={speciality.name}>
+                {speciality.name}
+                {speciality.stage > 1 ? `, from stage ${speciality.stage}` : ""}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {role.carries.some((entry) => entry.stage > stage) ? (
+        <section className="wrap band" aria-labelledby="carries">
+          <h2 id="carries">
+            What it <strong>carries</strong>
+          </h2>
+          <p className="intro">Until each of these roles exists, the {role.name} carries its tasks.</p>
+          <ul className="matrix-list">
+            {role.carries
+              .filter((entry) => entry.stage > stage)
+              .map((entry) => (
+                <li key={entry.slug}>
+                  <Link href={`/roles/${entry.area}/${entry.slug}`}>{entry.name}</Link>, until stage {entry.stage}
+                </li>
+              ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <Suspense fallback={null}>
+        <RoleTasks roleSlug={role.slug} roleName={role.name} />
+      </Suspense>
 
       {role.next || role.from.length > 0 ? (
         <section className="wrap band" aria-labelledby="leads">

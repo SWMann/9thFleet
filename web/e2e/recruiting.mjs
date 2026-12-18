@@ -194,13 +194,13 @@ try {
     await page.goto(`${site}/roles`);
     await headingIs("Roles in the fleet");
     await page.locator(".tile").first().waitFor();
-    assert.equal(await page.locator(".tile").count(), 15);
+    assert.equal(await page.locator(".tile").count(), 17);
     const gunnery = await page.locator(".tile", { has: page.getByRole("link", { name: "Gunnery" }) }).innerText();
     assert.match(gunnery, /Open now/i);
     assert.match(gunnery, /17 posts/i);
     const lift = await page.locator(".tile", { has: page.getByRole("link", { name: "Lift" }) }).innerText();
     assert.match(lift, /Opens at stage 4/i);
-    assert.match(await page.locator(".filter-count").innerText(), /15 areas · 5 open now/);
+    assert.match(await page.locator(".filter-count").innerText(), /17 areas · 5 open now/);
 
     await page.getByRole("button", { name: "Flight", exact: true }).click();
     assert.equal(await page.locator(".tile:visible").count(), 2);
@@ -212,8 +212,8 @@ try {
     await page.getByRole("link", { name: "Gunnery" }).click();
     await headingIs("Gunnery");
     await page.locator(".role-card").first().waitFor();
-    // Two roles: the chief, and one Gunner role for every gunner on every ship.
-    assert.deepEqual(await page.locator(".role-card h3").allInnerTexts(), ["Gunnery Chief", "Gunner"]);
+    // The matrix's five roles, with one Gunner role for every gunner on every ship.
+    assert.deepEqual(await page.locator(".role-card h3").allInnerTexts(), ["Gunnery Officer", "Chief Gunner", "Lead Gunner", "Gunner", "Fire Controller"]);
     const gunner = await page.locator(".role-card", { has: page.getByRole("link", { name: "Gunner", exact: true }) }).innerText();
     assert.match(gunner, /Open now/i);
     assert.match(gunner, /Entry post/i);
@@ -221,7 +221,7 @@ try {
     assert.match(gunner, /E2 to E4/);
     assert.match(gunner, /16 posts/);
     assert.match(gunner, /3 ships/);
-    const chief = await page.locator(".role-card", { has: page.getByRole("link", { name: "Gunnery Chief" }) }).innerText();
+    const chief = await page.locator(".role-card", { has: page.getByRole("link", { name: "Lead Gunner" }) }).innerText();
     assert.match(chief, /Opens at stage 2/i);
     assert.match(chief, /UEES Nexus/);
     await shot("roles-area");
@@ -235,7 +235,7 @@ try {
     assert.match(facts, /E2 to E4/);
     assert.match(facts, /Training Ship, UEES Nexus and Escort One\s*16 posts/);
     assert.match(facts, /Open now/);
-    assert.match(facts, /Leads to\s+Gunnery Chief/i);
+    assert.match(facts, /Leads to\s+Lead Gunner/i);
 
     const places = page.locator(".places:visible .role-card");
     assert.deepEqual(await places.locator("h3").allInnerTexts(), ["Training Ship", "UEES Nexus", "Escort One"]);
@@ -260,19 +260,19 @@ try {
     await page.goto(`${site}/roles/engineering/engineer`);
     await headingIs("Engineer");
     const steps = page.locator(".progression:visible li");
-    assert.deepEqual(await steps.allInnerTexts(), ["Engineer", "Senior Engineer", "Chief Engineer"]);
+    assert.deepEqual(await steps.allInnerTexts(), ["Engineer", "Lead Engineer", "Chief Engineer"]);
     assert.equal(await page.locator(".progression:visible [aria-current]").innerText(), "Engineer");
-    // Engineer and Senior Engineer are roles of their own.
-    await page.locator(".progression:visible").getByRole("link", { name: "Senior Engineer" }).click();
-    await headingIs("Senior Engineer");
+    // Engineer and Lead Engineer are roles of their own.
+    await page.locator(".progression:visible").getByRole("link", { name: "Lead Engineer" }).click();
+    await headingIs("Lead Engineer");
     assert.match(await page.locator(".facts:visible").innerText(), /Leads to\s+Chief Engineer\s*Comes from Engineer/i);
-    // A pilot of the first flight is a Fighter Pilot, who can become a Flight Lead.
-    await page.goto(`${site}/roles/fighters/fighter-pilot`);
-    await headingIs("Fighter Pilot");
-    assert.match(await page.locator(".facts:visible").innerText(), /A Flight\s*3 posts[\s\S]*Leads to\s+Flight Lead/i);
+    // A pilot of the first flight is a Fighter Pilot, who can become a Flight Leader.
+    await page.goto(`${site}/roles/pilot/pilot`);
+    await headingIs("Pilot");
+    assert.match(await page.locator(".facts:visible").innerText(), /A Flight\s*3 posts[\s\S]*Leads to\s+Flight Leader/i);
   });
   await check("a duty is shown as a duty, with no rank", async () => {
-    await page.goto(`${site}/roles/staff-duties/recruiter`);
+    await page.goto(`${site}/roles/staff/recruiter`);
     await headingIs("Recruiter");
     await leadIs("Interviews the people who apply to join.");
     const facts = await page.locator(".facts:visible").innerText();
@@ -280,7 +280,7 @@ try {
     assert.match(facts, /E4\s+and above/);
     assert.doesNotMatch(await page.locator("main").innerText(), /Rank follows the post/);
     // What a post needs of its own is shown with the role.
-    await page.goto(`${site}/roles/signals/signaller`);
+    await page.goto(`${site}/roles/signaller/signaller`);
     await headingIs("Signaller");
     assert.match(await page.locator(".facts:visible").innerText(), /Needs\s+Nothing of its own yet\s*Some posts need more/i);
     assert.match(await page.locator(".cards:visible").innerText(), /Net controller[\s\S]*Every Signaller post needs this/i);
@@ -290,16 +290,16 @@ try {
     await headingIs("Boarding");
     await page.getByText("It opens at stage 6").waitFor();
     await page.goto(`${site}/roles/nothing-here`);
-    await headingIs("Nothing heard.");
+    await leadIs(/That page does not exist\./);
     await page.goto(`${site}/roles/gunnery/nothing-here`);
-    await headingIs("Nothing heard.");
+    await leadIs(/That page does not exist\./);
     // A role is no longer one ship's posts, so the old addresses are gone.
     await page.goto(`${site}/roles/gunnery/uees-nexus-turret-gunner`);
-    await headingIs("Nothing heard.");
+    await leadIs(/That page does not exist\./);
   });
   await check("the roles pages never name who holds a post", async () => {
     // Ada Vance holds Fleet Commander. A visitor is shown the role and not the person.
-    await page.goto(`${site}/roles/command/fleet-commander`);
+    await page.goto(`${site}/roles/naval-command/fleet-commander`);
     await headingIs("Fleet Commander");
     await page.locator(".facts:visible").waitFor();
     assert.doesNotMatch(await page.locator("body").innerText(), /Ada|Vance|ada_on_discord/i);
@@ -308,8 +308,8 @@ try {
   await check("the database gives a visitor the structure and nothing about people", async () => {
     assert.ok((await asVisitor("units")).length > 0, "a visitor cannot read the units");
     assert.ok((await asVisitor("positions")).length > 0, "a visitor cannot read the posts");
-    assert.equal((await asVisitor("areas")).length, 15, "a visitor cannot read the areas");
-    assert.equal((await asVisitor("fleet_roles")).length, 30, "a visitor cannot read the roles");
+    assert.equal((await asVisitor("areas")).length, 17, "a visitor cannot read the areas");
+    assert.equal((await asVisitor("fleet_roles")).length, 68, "a visitor cannot read the roles");
     for (const table of [
       "members",
       "member_accounts",
@@ -349,7 +349,7 @@ try {
   });
   await check("review notes are not published", async () => {
     await page.goto(`${site}/manual/organisation/decisions-on-this-volume`);
-    await headingIs("Nothing heard.");
+    await leadIs(/That page does not exist\./);
     for (const path of ["/manual/organisation", "/manual/organisation/primary-posts-and-secondary-duties", "/manual/command/command-at-launch"]) {
       const text = await (await fetch(`${site}${path}`)).text();
       assert.doesNotMatch(text, /my proposal|Decisions on this volume|Tom Bombadil/, path);
@@ -362,7 +362,7 @@ try {
     assert.equal(await page.locator(".section-list").count(), 0);
     for (const path of ["/manual/communications/voice-procedure", "/manual/communications/nets", "/manual/personnel"]) {
       await page.goto(`${site}${path}`);
-      await headingIs("Nothing heard.");
+      await leadIs(/That page does not exist\./);
     }
   });
 
@@ -675,7 +675,7 @@ try {
     await page.goto(`${site}/operations`);
     await page.getByText("No event has been announced yet.").waitFor();
     await page.goto(`${site}/operations/${event.id}`);
-    await headingIs("Nothing heard.");
+    await leadIs(/That page does not exist\./);
   });
   await check("the commander writes the orders and announces the event", async () => {
     await signInAs(founder);
@@ -759,9 +759,9 @@ try {
     await signInAs(founder);
     await openPatrol();
     await tab("Roll");
-    await post("Helmsman").getByLabel("Stand-in for Helmsman").selectOption({ label: "Starman Recruit Jo Reyes" });
-    await post("Helmsman").getByRole("button", { name: "Place" }).click();
-    await post("Helmsman").getByText("Stand-in: Starman Recruit Jo Reyes").waitFor();
+    await post("Helm").getByLabel("Stand-in for Helm").selectOption({ label: "Starman Recruit Jo Reyes" });
+    await post("Helm").getByRole("button", { name: "Place" }).click();
+    await post("Helm").getByText("Stand-in: Starman Recruit Jo Reyes").waitFor();
     assert.equal((await lineOf(jo)).stand_in_set_by, (await memberOf(founder)).id);
 
     await post("Gunner 1").getByRole("button", { name: /Remove/ }).click();
@@ -806,7 +806,8 @@ try {
     await shot("operation-done");
     // On no tab is Kit shown that Jo was marked absent, or offered anything to change.
     await everyTab(async () => {
-      assert.doesNotMatch(await page.locator("main").innerText(), /Absent|without notice/i);
+      // The standing tasks speak of reporting who is absent, in lower case; a return's own word is capitalised.
+      assert.doesNotMatch(await page.locator("main").innerText(), /\bAbsent\b|ABSENT|[Ww]ithout notice/);
       assert.equal(await page.getByRole("button").filter({ hasText: /Attending|Stand in|Place/ }).count(), 0);
     });
   });
@@ -1088,7 +1089,7 @@ try {
     const seen = [latest, await logText()];
     assert.doesNotMatch(seen[1], /Ada Vance filed the after-action report/, "a line is on two pages");
     // Keep going back to the end of the log.
-    for (let pages = 0; pages < 8 && (await page.getByRole("link", { name: "Older lines" }).count()) > 0; pages += 1) {
+    for (let pages = 0; pages < 12 && (await page.getByRole("link", { name: "Older lines" }).count()) > 0; pages += 1) {
       await goOlder();
       seen.push(await logText());
     }
@@ -1168,26 +1169,28 @@ try {
     await page.goto(`${site}/admin/structure`);
     await headingIs("Structure");
     const cards = await page.locator(".role-cards:visible").innerText();
-    assert.match(cards, /15\s+Areas/);
-    assert.match(cards, /30\s+Roles/);
+    assert.match(cards, /17\s+Areas/);
+    assert.match(cards, /68\s+Roles/);
     assert.match(cards, /14\s+Units/);
     assert.match(cards, /52\s+Posts/);
-    assert.match(cards, /6\s+Qualifications/);
-    assert.match(cards, /5\s+Event types/);
+    assert.match(cards, /19\s+Qualifications/);
+    assert.match(cards, /17\s+Event types/);
+    assert.match(cards, /16\s+Situations/);
+    assert.match(cards, /169\s+Standing tasks/);
     assert.match(cards, /18 grades\s+Ranks and grades/i);
     await shot("structure");
   });
   await check("an admin rewrites a role, and its page follows", async () => {
     await openEditor("Roles");
-    assert.equal(await page.locator("details.record:visible:not(.record-new)").count(), 30);
+    assert.equal(await page.locator("details.record:visible:not(.record-new)").count(), 68);
     const gunner = await openRecord("Gunner");
     await gunner.getByLabel("Summary").fill("Fights a ship's guns.");
-    await gunner.getByLabel("What the role does").fill("Keep the turret ready to fire.\nCall targets to the Gunnery Chief.\n");
+    await gunner.getByLabel("What the role does").fill("Keep the turret ready to fire.\nCall targets to the Lead Gunner.\n");
     await gunner.getByRole("button", { name: "Save", exact: true }).click();
     await told(gunner, "Saved.");
     const stored = await roleRow("gunner");
     assert.equal(stored.summary, "Fights a ship's guns.");
-    assert.equal(stored.duties, "Keep the turret ready to fire.\nCall targets to the Gunnery Chief.");
+    assert.equal(stored.duties, "Keep the turret ready to fire.\nCall targets to the Lead Gunner.");
     await shot("structure-roles");
 
     // Saving again changes nothing, and writes no line to the log.
@@ -1199,7 +1202,7 @@ try {
     await page.goto(`${site}/roles/gunnery/gunner`);
     await headingIs("Gunner");
     await leadIs("Fights a ship's guns.");
-    assert.deepEqual(await page.locator(".duties:visible li").allInnerTexts(), ["Keep the turret ready to fire.", "Call targets to the Gunnery Chief."]);
+    assert.deepEqual(await page.locator(".duties:visible li").allInnerTexts(), ["Keep the turret ready to fire.", "Call targets to the Lead Gunner."]);
   });
   await check("a save that is turned down says why, keeps what was typed, and is logged", async () => {
     await openEditor("Roles");
@@ -1229,7 +1232,7 @@ try {
     // A role that still has posts cannot be removed.
     await gunner.locator("summary", { hasText: "Remove this role" }).click();
     await gunner.getByRole("button", { name: "Yes, remove it" }).click();
-    await told(gunner, "This role still has posts. Move them to another role first.");
+    await told(gunner, "This role still has posts, or a task, a situation or a speciality still names it. Move or remove those first.");
     assert.ok(await roleRow("gunner"));
   });
   await check("what a role needs is set in the editor, for every ship at once", async () => {
@@ -1318,7 +1321,7 @@ try {
     // The roles pages follow, for anyone.
     await page.goto(`${site}/roles`);
     await page.locator(".tile").first().waitFor();
-    assert.equal(await page.locator(".tile").count(), 16);
+    assert.equal(await page.locator(".tile").count(), 18);
     await page.goto(`${site}/roles/sensors/sensors-operator`);
     await headingIs("Sensors Operator");
     await leadIs("Finds what the ship cannot see.");
@@ -1402,7 +1405,7 @@ try {
   await check("the types of event are records an admin edits, and a type names its own order sections", async () => {
     await signInAs(founder);
     await openEditor("Event types");
-    assert.equal(await page.locator("details.record:visible:not(.record-new)").count(), 5);
+    assert.equal(await page.locator("details.record:visible:not(.record-new)").count(), 17);
     const training = await openRecord("Training evolution");
     assert.match(await training.locator("summary").first().innerText(), /Drafted by command and instructors/);
     assert.equal(await training.getByLabel("Code").count(), 0, "a type's code is set once, when it is added");
@@ -1427,7 +1430,7 @@ try {
       await form.getByLabel("Such as").fill("Clearing a Caterpillar deck by deck.");
       await form.getByLabel("Instructors may draft it, as well as command").check();
       assert.equal(await form.getByLabel("Usual length, in minutes").inputValue(), "120", "a new type starts at two hours");
-      await form.getByLabel("Place in the list").fill("6");
+      await form.getByLabel("Place in the list").fill("110");
     });
     await told(adding, "Another event type already has that name or code.");
     assert.equal(await adding.getByLabel("Code").inputValue(), "boarding-drill", "the form lost what was typed");
@@ -1587,7 +1590,7 @@ try {
 
     await page.goto(`${site}/operations/new`);
     await eventFormReady();
-    assert.deepEqual(await typeOptions(), ["Training evolution", "Patrol", "Response", "Tasked PvE", "Boarding drill"]);
+    assert.deepEqual(await typeOptions(), ["Patrol", "Quick reaction", "Sweep", "Escort", "Search and rescue", "Training evolution", "Interdiction", "Seizure", "Show of force", "Defence", "Reconnaissance", "Logistics run", "Arranged engagement", "Ground assault", "Landing", "Tasked PvE", "Boarding drill"]);
     // The figures follow the types the fleet has.
     await page.goto(`${site}/admin/operations`);
     await leadIs(/event/);
@@ -1662,16 +1665,16 @@ try {
 
     // The posts offered are the posts of the units taking part.
     const key = page.locator("form.picks:visible", { hasText: "Posts that must be filled" });
-    await key.getByLabel("Helmsman").waitFor();
+    await key.getByLabel("Helm").waitFor();
     assert.equal(await key.getByRole("checkbox").count(), 6);
     assert.equal(await key.getByLabel("Fleet Commander").count(), 0);
-    await key.getByLabel("Helmsman").check();
+    await key.getByLabel("Helm").check();
     await key.getByRole("button", { name: "Save the posts" }).click();
     await told(key, "Saved.");
 
     const adding = page.locator("form:visible", { has: page.getByRole("button", { name: "Add the post" }) });
     await adding.getByLabel("Post title").fill("Range Safety Officer");
-    await adding.getByLabel("Role").selectOption({ label: "Gunnery Chief" });
+    await adding.getByLabel("Role").selectOption({ label: "Lead Gunner" });
     await adding.getByLabel("It must be filled for the event to go ahead").check();
     await adding.getByRole("button", { name: "Add the post" }).click();
     await told(adding, "Added.");
@@ -1696,7 +1699,7 @@ try {
     );
     assert.deepEqual(
       await supabase.sql("select p.title from public.event_key_posts e join public.positions p on p.id = e.position_id where e.event_id = $1", [id]),
-      [{ title: "Helmsman" }],
+      [{ title: "Helm" }],
     );
     assert.deepEqual(
       await supabase.sql("select title, must_fill, open_to_volunteers from public.event_posts where event_id = $1 order by sort_order", [id]),
@@ -1715,13 +1718,13 @@ try {
     await page.locator(".form-result:visible").filter({ hasText: "Announced." }).waitFor();
     await tab("Overview");
     await page.locator(".manning:visible").waitFor();
-    assert.match(await manningSays(), /Not yet manned 2 more are needed to reach the minimum of 2\. Posts that must be filled are empty: Helmsman, Range Safety Officer\. Members can still reply\./);
+    assert.match(await manningSays(), /Not yet manned 2 more are needed to reach the minimum of 2\. Posts that must be filled are empty: Helm, Range Safety Officer\. Members can still reply\./);
     assert.match(await page.locator(".facts:visible").innerText(), /Taking part\s+Training Ship/i);
     // Six posts on the training ship and three of the event's own. The Fleet Commander's post is not part of it.
     await tab("Roll");
     assert.match(await page.locator(".tally:visible").innerText(), /Posts\s+9/i);
     assert.equal(await post("Fleet Commander").count(), 0);
-    assert.match(await extraPost("Range Safety Officer").innerText(), /Empty[\s\S]*Must be filled[\s\S]*Role: Gunnery Chief/i);
+    assert.match(await extraPost("Range Safety Officer").innerText(), /Empty[\s\S]*Must be filled[\s\S]*Role: Lead Gunner/i);
     await shot("operation-manning");
   });
   await check("a member with no post in the event takes one that is open to volunteers", async () => {
@@ -1798,12 +1801,12 @@ try {
       "update public.events set starts_at = now() + interval '10 hours', announced_at = now() - interval '3 days' where title = 'Gunnery 001'",
     );
     await openGunnery();
-    assert.match(await manningSays(), /Below its minimum Posts that must be filled are empty: Helmsman, Range Safety Officer\. The roll has closed\. Whether it goes ahead is the operation commander's decision\./);
+    assert.match(await manningSays(), /Below its minimum Posts that must be filled are empty: Helm, Range Safety Officer\. The roll has closed\. Whether it goes ahead is the operation commander's decision\./);
     await page.goto(`${site}/operations`);
     assert.match(await page.locator(".event:visible", { hasText: "Gunnery 001" }).innerText(), /Below its minimum/i);
     await page.goto(`${site}/admin`);
     await leadIs(/Stage 1/);
-    assert.match(await page.locator("main").innerText(), /Gunnery 001 is below its minimum manning\s+Posts that must be filled are empty: Helmsman, Range Safety Officer\./);
+    assert.match(await page.locator("main").innerText(), /Gunnery 001 is below its minimum manning\s+Posts that must be filled are empty: Helm, Range Safety Officer\./);
     await shot("admin-attention-manning");
   });
   await check("the commander fills the posts that must be filled, and the event is a go", async () => {
@@ -1813,10 +1816,10 @@ try {
     await extraPost("Range Safety Officer").getByLabel("Stand-in for Range Safety Officer").selectOption({ label: "Lt. Commander Ada Vance" });
     await extraPost("Range Safety Officer").getByRole("button", { name: "Place" }).click();
     await extraPost("Range Safety Officer").getByText("Lt. Commander Ada Vance").waitFor();
-    await post("Helmsman").getByLabel("Stand-in for Helmsman").selectOption({ label: "Starman Recruit Jo Reyes" });
-    await post("Helmsman").getByRole("button", { name: "Place" }).click();
-    await post("Helmsman").getByText("Stand-in: Starman Recruit Jo Reyes").waitFor();
-    assert.match(await post("Helmsman").innerText(), /Must be filled/i);
+    await post("Helm").getByLabel("Stand-in for Helm").selectOption({ label: "Starman Recruit Jo Reyes" });
+    await post("Helm").getByRole("button", { name: "Place" }).click();
+    await post("Helm").getByText("Stand-in: Starman Recruit Jo Reyes").waitFor();
+    assert.match(await post("Helm").innerText(), /Must be filled/i);
     await tab("Overview");
     assert.match(await manningSays(), /^Go 3 attending, against a minimum of 2, and every post that must be filled has someone in it\./);
     await shot("operation-go");
@@ -1858,7 +1861,7 @@ try {
     assert.equal(copy.places, 2);
     assert.equal(copy.minimum_attending, 2);
     assert.equal(await page.locator("form.force:visible").getByLabel("Training Ship", { exact: true }).isChecked(), true);
-    assert.equal(await page.locator("form.picks:visible", { hasText: "Posts that must be filled" }).getByLabel("Helmsman").isChecked(), true);
+    assert.equal(await page.locator("form.picks:visible", { hasText: "Posts that must be filled" }).getByLabel("Helm").isChecked(), true);
     assert.deepEqual(
       (await supabase.sql("select title from public.event_posts where event_id = $1 order by sort_order", [copy.id])).map((row) => row.title),
       ["Range Safety Officer", "Trainee 1", "Trainee 2"],
@@ -1875,8 +1878,8 @@ try {
     await page.locator(".log:visible").first().waitFor();
     const text = await logText();
     assert.match(text, /Ada Vance named Training Ship as taking part in Gunnery 001\./);
-    assert.match(text, /Ada Vance said Helmsman, Training Ship must be filled for Gunnery 001\./);
-    assert.match(text, /Ada Vance added the post Range Safety Officer to Gunnery 001\.\s+Role: Gunnery Chief\. It must be filled\./);
+    assert.match(text, /Ada Vance said Helm, Training Ship must be filled for Gunnery 001\./);
+    assert.match(text, /Ada Vance added the post Range Safety Officer to Gunnery 001\.\s+Role: Lead Gunner\. It must be filled\./);
     assert.match(text, /Kit Marlow took the post Trainee 1 for Gunnery 001\./);
     assert.match(text, /Lee Tanaka replied attending to Gunnery 001\.\s+Every place was taken, so they are on the reserve list\./);
     assert.match(text, /Lee Tanaka was given a place at Gunnery 001, from the reserve list\./);
@@ -2492,7 +2495,7 @@ try {
     await supabase.sql("update public.members set status = 'member', service = 'navy', character_name = coalesce(character_name, 'Sam Okoro') where id = $1", [member.id]);
     await supabase.sql("insert into public.qualification_awards (member_id, qualification_id) select $1, id from public.qualifications on conflict do nothing", [member.id]);
   }
-  for (const [person, title] of [[kit, "Helmsman"], [lee, "Gunner 1"]]) {
+  for (const [person, title] of [[kit, "Helm"], [lee, "Gunner 1"]]) {
     await supabase.sql(
       `insert into public.assignments (member_id, position_id, kind)
        select $1, p.id, 'primary' from public.positions p join public.units u on u.id = p.unit_id where u.name = 'Training Ship' and p.title = $2`,
@@ -2506,17 +2509,17 @@ try {
     const ship = await openRecord("Task Force Jericho › Training Ship");
     // A crew of entry posts starts with nobody to command it.
     assert.equal(await ship.getByLabel("Commanded by").inputValue(), "");
-    await ship.getByLabel("Commanded by").selectOption({ label: "Task Force Jericho › Training Ship: Helmsman" });
+    await ship.getByLabel("Commanded by").selectOption({ label: "Task Force Jericho › Training Ship: Helm" });
     await ship.getByRole("button", { name: "Save", exact: true }).click();
     await told(ship, "Saved.");
     const stored = await one(
       "select p.title from public.units u join public.positions p on p.id = u.commander_position_id where u.name = 'Training Ship'",
     );
-    assert.equal(stored.title, "Helmsman");
+    assert.equal(stored.title, "Helm");
     await openEditor("Posts");
-    const chief = await openRecord("Gunnery Chief");
+    const chief = await openRecord("Lead Gunner");
     assert.equal(await chief.getByLabel(/^A leader, who reads/).isChecked(), false, "a department's chief leads by commanding it");
-    const boat = await openRecord("Chief of the Boat");
+    const boat = await openRecord("Coxswain");
     assert.equal(await boat.getByLabel(/^A leader, who reads/).isChecked(), true);
   });
   await check("whoever writes the orders gives a unit its task, and is told who will read it", async () => {
@@ -2542,7 +2545,7 @@ try {
     const reads = giving.locator(".levels-reads");
     assert.match(await reads.innerText(), /Read by everyone posted in Training Ship, which is 6 posts\. Above them: Fleet Commander\./);
     await giving.getByLabel("Its commander").check();
-    assert.match(await reads.innerText(), /Read by Helmsman, Training Ship alone\. Above them: Fleet Commander\. Everyone else is shown that it is withheld\./);
+    assert.match(await reads.innerText(), /Read by Helm, Training Ship alone\. Above them: Fleet Commander\. Everyone else is shown that it is withheld\./);
     await giving.getByRole("button", { name: "Give the task" }).click();
     // It now has its own card, and no unit is left without a task.
     await page.getByRole("heading", { name: "Task Force Jericho › Training Ship" }).waitFor();
@@ -2693,7 +2696,7 @@ try {
     await ship.locator("summary").click();
     const more = (await ship.locator("details").innerText()).replace(/\s+/g, " ");
     assert.match(more, /Four turrets A medical bed/);
-    assert.match(more, /Helmsman .*Kit Marlow/);
+    assert.match(more, /Helm .*Kit Marlow/);
     assert.match(more, /Gunner 2 Empty/);
 
     await ship.getByLabel("Training Ship", { exact: true }).check();
@@ -2725,7 +2728,7 @@ try {
     );
     // The posts that can be marked as key are now the ship's.
     const key = page.locator("form.picks:visible", { hasText: "Posts that must be filled" });
-    await key.getByLabel("Helmsman").waitFor();
+    await key.getByLabel("Helm").waitFor();
     assert.equal(await key.getByRole("checkbox").count(), 6);
   });
 
@@ -2863,7 +2866,7 @@ try {
       await mention.click();
       await page.waitForURL(/\/order-of-battle#member-/);
       assert.match(await page.locator(`#member-${kitId}`).innerText(), /Kit Marlow/);
-      assert.match(await page.locator(".post", { has: page.locator(`#member-${kitId}`) }).innerText(), /Helmsman/);
+      assert.match(await page.locator(".post", { has: page.locator(`#member-${kitId}`) }).innerText(), /Helm/);
     } finally {
       await clock.send("Emulation.setTimezoneOverride", { timezoneId: "" });
       await clock.detach();
@@ -3197,9 +3200,9 @@ try {
     assert.deepEqual((await cells(recordRow("Events attended", "Patrol 001"))).at(-1), "Absent without notice");
 
     await page.goto(`${site}/admin/people/00000000-0000-4000-8000-000000000000`);
-    await headingIs("Nothing heard.");
+    await leadIs(/That page does not exist\./);
     await page.goto(`${site}/admin/people/not-an-id`);
-    await headingIs("Nothing heard.");
+    await leadIs(/That page does not exist\./);
   });
   await check("a member's record is opened by nobody but the member and staff", async () => {
     // Rae serves and holds no role.
@@ -3707,7 +3710,7 @@ try {
   await check("command drafts a Response event from a report, which starts from where it happened", async () => {
     await signInAs(jo);
     await openPiracy();
-    await piracyCard("Lost_Miner").getByRole("link", { name: "Draft a Response event" }).click();
+    await piracyCard("Lost_Miner").getByRole("link", { name: "Draft a quick reaction" }).click();
     await headingIs("Draft an event");
     await leadIs(/Started from the piracy report sent by Lost_Miner\./);
     const form = page.locator("form.event-form:visible");
@@ -3735,7 +3738,7 @@ try {
 
     await openPiracy();
     assert.match(await piracyText("Lost_Miner"), /Response Piracy at Stanton, the ring at Yela/i);
-    assert.equal(await piracyCard("Lost_Miner").getByRole("link", { name: "Draft a Response event" }).count(), 0);
+    assert.equal(await piracyCard("Lost_Miner").getByRole("link", { name: "Draft a quick reaction" }).count(), 0);
   });
   await check("command marks a report handled with what came of it, and can reopen it", async () => {
     await actOn("Lost_Miner", "Mark as handled", "Yes, it is handled", "Sent the Nexus. Listed the organisation.");
@@ -3749,7 +3752,7 @@ try {
     assert.match(text, /Handled \d+ \w+ \d{4}, by .*Jo Reyes/i);
     assert.match(text, /Command said Sent the Nexus\. Listed the organisation\./i);
     // Closed, it offers nothing but reopening and deleting.
-    assert.equal(await piracyCard("Lost_Miner").getByRole("link", { name: /Start a hostile-list entry|Draft a Response event/ }).count(), 0);
+    assert.equal(await piracyCard("Lost_Miner").getByRole("link", { name: /Start a hostile-list entry|Draft a quick reaction/ }).count(), 0);
 
     await piracyCard("Lost_Miner").getByRole("button", { name: "Reopen" }).click();
     await leadIs(/1 report waits for command/);
@@ -4036,8 +4039,10 @@ try {
     assert.ok((await menuLabels()).includes("Training"), "the menu offers training");
     await page.goto(`${site}/training`);
     await headingIs("Training");
-    await leadIs(/6 courses\. You hold none yet\./);
-    assert.equal(await page.locator(".course:visible").count(), 6);
+    await leadIs(/6 courses and 13 specialities\. You hold none yet\./);
+    // Six courses, and the matrix's thirteen specialities listed apart, with no lessons until command writes them.
+    assert.equal(await page.locator(".course:visible").count(), 19);
+    assert.match(await courseCard("Torpedo Operator").innerText(), /No lessons yet/i);
     assert.match(await courseCard("General induction").innerText(), /Not started/);
     assert.match(await courseCard("Radio user").innerText(), /Requires General induction first/);
     assert.equal(await courseCard("General induction").locator(".lesson").count(), 5);
@@ -4257,7 +4262,7 @@ try {
     assert.match(await card.innerText(), /Pat Ortega/);
     assert.doesNotMatch(await card.innerText(), /Kept at Area18/);
     assert.equal(await card.getByRole("button").count(), 0, "another member's ship has no tools");
-    assert.match((await page.locator("section[aria-labelledby='crew']:visible").innerText()).replace(/\s+/g, " "), /Standard 1 seat Watch bill not set .*Fighter Pilot 1 Not written yet None By appointment/);
+    assert.match((await page.locator("section[aria-labelledby='crew']:visible").innerText()).replace(/\s+/g, " "), /Standard 1 seat Watch bill not set .*Pilot 1 Not written yet \d+ tasks None By appointment/);
     // The models index lists every model by kind, narrowed by role; a model's page has its crew as Volume 1 sets it.
     await page.goto(`${site}/ships/models`);
     await headingIs("The models");
@@ -4349,7 +4354,7 @@ try {
     assert.deepEqual(offered, [{ ship_id: (await shipRow("Kestrel")).id, member_id: patId }]);
     const wanted = (await page.locator("section[aria-labelledby='wanted']:visible").innerText()).replace(/\s+/g, " ");
     assert.match(wanted, /Gladius 2 1 .*Hammerhead 1 0 .*Short of 1 Gladius, 1 Hammerhead\./);
-    assert.match(await page.locator("section[aria-labelledby='seats']:visible").innerText(), /Fighter Pilot\s+1\s+0/, "nobody attending holds a pilot's post");
+    assert.match(await page.locator("section[aria-labelledby='seats']:visible").innerText(), /Pilot\s+1\s+0/, "nobody attending holds a pilot's post");
     await shot("operation-ships");
 
     // Command offers the fleet's Hammerhead, without having to attend themselves.
@@ -4614,13 +4619,13 @@ try {
     const crewSection = page.locator("section[aria-labelledby='crew']:visible");
     const army = crewSection.locator(".crew-template", { has: page.locator("h3", { hasText: /^Army support/ }) });
     assert.match((await army.locator(".crew-facts").innerText()).replace(/\s+/g, " "), /2 seats 1 to sail .*Approved by the Fleet Commander, October 2026/);
-    assert.match((await army.locator(".crew-group", { hasText: /medical/i }).innerText()).replace(/\s+/g, " "), /Medical 2 seats, 1 to sail .*Field medic Medic 2 1 needed to sail Treats the wounded aboard and in the field\. None/i);
+    assert.match((await army.locator(".crew-group", { hasText: /medical/i }).innerText()).replace(/\s+/g, " "), /Medical 2 seats, 1 to sail .*Field medic Medic 2 1 needed to sail Treats the wounded aboard and in the field\. \d+ tasks None/i);
     await page.goto(`${site}/ships/models/idris-m`);
     const idris = page.locator("section[aria-labelledby='crew']:visible .crew-template").first();
     assert.match((await idris.locator(".crew-facts").innerText()).replace(/\s+/g, " "), /25 seats 8 to sail You could fill \d+ of 16 roles aboard Volume 1, Organisation: Flagship crew/);
     assert.deepEqual(await idris.locator(".crew-group h4").evaluateAll((nodes) => nodes.map((node) => node.firstChild.textContent.trim())), ["Command", "Bridge", "Gunnery", "Engineering", "Flight deck", "Security", "Medical"]);
-    const helm = idris.locator("tr", { has: page.locator("th", { hasText: /^Helmsman/ }) });
-    assert.match((await helm.innerText()).replace(/\s+/g, " "), /Helmsman 1 needed to sail Not written yet Navigator/);
+    const helm = idris.locator("tr", { has: page.locator("th", { hasText: /^Helm/ }) });
+    assert.match((await helm.innerText()).replace(/\s+/g, " "), /Helm 1 needed to sail Not written yet \d+ tasks Navigator/);
     assert.ok(await helm.locator(".chip").count() >= 1, "the reader is told whether they could fill the helm");
     await shot("model-crew");
     // A member is not offered the editor; the models are the admin's under Structure.
@@ -4812,6 +4817,194 @@ try {
     await signInAs(sam);
     await page.goto(`${site}/admin/people/${patId}`);
     assert.equal(await page.getByRole("heading", { name: "Secondary duties" }).count(), 0);
+  });
+
+  console.log("The responsibility matrix");
+  const matrixRows = (section) => page.locator(`section[aria-labelledby='${section}']:visible .data-matrix tbody tr`);
+  const matrixRow = (section, task) => matrixRows(section).filter({ has: page.locator("th", { hasText: task }) });
+  const cellsOf = async (row) => (await row.locator("td").allInnerTexts()).map((text) => text.replace(/\s+/g, " ").trim());
+  await check("who does what is for the serving fleet: the types, the situations and the spine, as the fleet stands and as it will", async () => {
+    await context.clearCookies();
+    await page.goto(`${site}/operations/matrix`);
+    await page.waitForURL(/\/sign-in/);
+    await signInAs(pat);
+    await page.goto(`${site}/operations`);
+    await page.getByRole("link", { name: "Who does what" }).click();
+    await headingIs("Who does what");
+    const patrolCard = page.locator("section[aria-labelledby='types']:visible .role-card", { has: page.getByRole("link", { name: "Patrol", exact: true }) });
+    assert.match(await patrolCard.innerText(), /Runs now[\s\S]*7 tasks of its own[\s\S]*Fly a route through known piracy spots/i);
+    const laterCard = page.locator("section[aria-labelledby='types']:visible .role-card", { has: page.getByRole("link", { name: "Interdiction", exact: true }) });
+    assert.match(await laterCard.innerText(), /Opens at stage 3[\s\S]*6 tasks of its own/i);
+    assert.equal(await page.locator("section[aria-labelledby='situations']:visible .role-card").count(), 16);
+
+    // The fleet is at stage 1, so the spine is the tasks needed from launch, each held by a role that exists at launch.
+    const atLaunch = await one("select count(*)::int as n from public.standing_tasks where event_type_id is null and situation_id is null and needed_from_stage <= 1");
+    assert.equal(await matrixRows("spine").count(), atLaunch.n);
+    const choose = matrixRow("spine", "Choose the operation's type and aim");
+    assert.match((await cellsOf(choose))[0], /^Fleet Commander For the Task Force Commander$/);
+    assert.match(await page.locator("section[aria-labelledby='spine']:visible .filters").innerText(), /Launch \(today\)/i);
+    // At the full-size fleet every role holds its own.
+    await page.locator("section[aria-labelledby='spine']:visible .filters").getByRole("link", { name: "Fleet" }).click();
+    await page.waitForURL(/stage=4/);
+    await page.locator("section[aria-labelledby='spine']:visible .intro", { hasText: "Shown as at Fleet" }).waitFor();
+    assert.equal(await matrixRows("spine").count(), 64);
+    assert.deepEqual((await cellsOf(matrixRow("spine", "Choose the operation's type and aim"))).slice(0, 3), ["Task Force Commander", "Fleet Commander", "Task Force Commander"]);
+    await shot("matrix");
+  });
+  await check("a type has its own tasks and a situation its drill", async () => {
+    await page.goto(`${site}/operations/types/interdiction`);
+    await headingIs("Interdiction");
+    await leadIs("Hold a chokepoint; stop, search and enforce the rules of engagement");
+    const facts = (await page.locator(".facts:visible").innerText()).replace(/\s+/g, " ");
+    assert.match(facts, /Opens At stage 3\s*The fleet is at stage 1 Needs A second ship and a boarding party Minimum force Two ships: picket and blocker/i);
+    assert.equal(await matrixRows("module").count(), 6);
+    // A type with no module yet says so, and an address that is no type is not found.
+    await page.goto(`${site}/operations/types/seizure`);
+    await headingIs("Seizure");
+    await page.getByText("This type has no tasks of its own yet").waitFor();
+    await page.goto(`${site}/operations/types/no-such-type`);
+    await leadIs(/That page does not exist\./);
+
+    await page.goto(`${site}/operations/situations/casualty`);
+    await headingIs("Casualty");
+    const brief = (await page.locator(".facts:visible").innerText()).replace(/\s+/g, " ");
+    assert.match(brief, /Who calls it on the net Medic Who owns it Medic\s*For the Lead Medic/i);
+    // Two of its three tasks exist at launch, and the Medic leads their own work until a Lead Medic appears.
+    assert.equal(await matrixRows("drill").count(), 2);
+    await page.locator("section[aria-labelledby='drill']:visible .intro", { hasText: "One more task arises at a later stage." }).waitFor();
+    const treat = await cellsOf(matrixRow("drill", "Treat where they fall"));
+    assert.equal(treat[0], "Medic");
+    assert.match(treat[2], /^Medic For the Lead Medic$/);
+    await shot("matrix-situation");
+  });
+  await check("a role's page says what it does on the night to the serving fleet, and its place in the matrix to anyone", async () => {
+    await page.goto(`${site}/roles/medical/medic`);
+    await headingIs("Medic");
+    const night = page.locator("section[aria-labelledby='night']:visible");
+    await night.waitFor();
+    const row = night.locator("tbody tr", { has: page.locator("th", { hasText: "Treat where they fall" }) });
+    assert.match((await row.innerText()).replace(/\s+/g, " "), /Casualty Does Supervises \(command\) For the Lead Medic, until that role exists/);
+    assert.deepEqual(await page.locator("section[aria-labelledby='specialities']:visible .matrix-list li").allInnerTexts(), ["Field Medic, from stage 2", "SAR Medic, from stage 2"]);
+    assert.match(await page.locator("section[aria-labelledby='carries']:visible").innerText(), /Lead Medic, until stage 2/);
+
+    // A visitor is sent none of the tasks, and still reads where the role sits and when it exists.
+    await context.clearCookies();
+    await page.goto(`${site}/roles/medical/lead-medic`);
+    await headingIs("Lead Medic");
+    await leadIs("A role in Medical, from stage 2. Until then the Medic carries its work.");
+    assert.match((await page.locator(".facts:visible").innerText()).replace(/\s+/g, " "), /Sits at Section\s*A rating's role Exists from Stage 2\s*Until then the Medic carries its tasks/i);
+    assert.equal(await page.locator("section[aria-labelledby='night']").count(), 0);
+    await assert.rejects(fetch(`${supabase.origin}/rest/v1/standing_tasks?select=id`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))));
+
+    // The names the matrix replaced still lead somewhere.
+    await page.goto(`${site}/roles/helm/helmsman`);
+    await page.waitForURL(`${site}/roles/support/helm`);
+    await headingIs("Helm");
+    await page.goto(`${site}/roles/ship-security/master-at-arms`);
+    await page.waitForURL(`${site}/roles/security/security-lead`);
+    await page.goto(`${site}/roles/fighters`);
+    await page.waitForURL(`${site}/roles/pilot`);
+    await headingIs("Pilot");
+  });
+  await check("an event's page puts names to the tasks of its type, and a model's stations count theirs", async () => {
+    await signInAs(founder);
+    await openPatrol();
+    await tab("Who does what");
+    const panel = page.locator(".tab-band:visible");
+    await panel.locator(".intro", { hasText: "standing tasks of a patrol" }).waitFor();
+    const rows = panel.locator(".data-matrix tbody tr");
+    const atLaunch = await one("select count(*)::int as n from public.standing_tasks where event_type_id is null and situation_id is null and needed_from_stage <= 1");
+    assert.equal(await rows.count(), atLaunch.n + 7);
+    const leg = rows.filter({ has: page.locator("th", { hasText: "Fly the route leg by leg" }) });
+    // The Training Ship's helm was in the roll for the patrol; the task names the role, and whoever was in a post of it.
+    assert.match((await leg.innerText()).replace(/\s+/g, " "), /Patrol\. Ship .*Helm/);
+    assert.ok((await panel.locator(".matrix-holder strong").count()) > 0, "nobody is named against any task");
+    assert.equal(await panel.locator(".matrix-drills a").count(), 16);
+    await shot("operation-matrix");
+
+    await page.goto(`${site}/ships/models/idris-m`);
+    const gunner = page.locator("section[aria-labelledby='crew']:visible .crew-template").first().locator("tr", { has: page.locator("th", { hasText: /^Gunner|Turret gunner/ }) }).first();
+    assert.match(await gunner.getByRole("link", { name: /\d+ tasks?/ }).getAttribute("href"), /\/roles\/gunnery\/gunner#night$/);
+  });
+  await check("an admin keeps the situations and the standing tasks, and who has a part in each", async () => {
+    await signInAs(jo);
+    await page.goto(`${site}/admin/structure/tasks`);
+    await leadIs(/This page is for admins\./);
+    await signInAs(founder);
+    await openEditor("Situations");
+    assert.equal(await page.locator("details.record:visible:not(.record-new)").count(), 16);
+    await openEditor("Standing tasks");
+    // Every task, less the module of the type that was removed above: its tasks went with it.
+    const kept = await one("select count(*)::int as n from public.standing_tasks");
+    assert.equal(kept.n, 161);
+    assert.equal(await page.locator("details.record:visible:not(.record-new)").count(), kept.n);
+    assert.deepEqual((await page.locator(".record-group:visible").allInnerTexts()).slice(0, 2).map((text) => text.trim().toLowerCase()), ["the spine: every operation", "module: escort"]);
+
+    const treat = await openRecord("Treat where they fall; move to the medical bay");
+    const who = treat.locator("form.record-needs");
+    assert.equal(await who.getByLabel("Does").inputValue(), "Medic");
+    assert.equal(await who.getByLabel("Supervises (technical)").inputValue(), "Chief Medic");
+    assert.equal(await who.getByLabel("Informed").inputValue(), "Executive Officer");
+    // A name that is no role is refused and kept; one role does a task.
+    await who.getByLabel("Consulted").fill("Sensor Operator; Ship's Cat");
+    await who.getByRole("button", { name: "Save who has a part" }).click();
+    await told(who, "\"Ship's Cat\" is not a role or a speciality. Write it as its page names it.");
+    assert.equal(await who.getByLabel("Consulted").inputValue(), "Sensor Operator; Ship's Cat");
+    await who.getByLabel("Consulted").fill("Sensor Operator; SAR Medic");
+    await who.getByLabel("Does").fill("Medic; Lead Medic");
+    await who.getByRole("button", { name: "Save who has a part" }).click();
+    await told(who, "\"Does\" is one role. Put the others under Consulted or Informed.");
+    await who.getByLabel("Does").fill("Field Medic");
+    await who.getByRole("button", { name: "Save who has a part" }).click();
+    await told(who, "Saved.");
+    const parts = await supabase.sql(
+      `select p.part, r.slug, q.code from public.standing_task_parts p
+       join public.standing_tasks t on t.id = p.task_id join public.fleet_roles r on r.id = p.role_id
+       left join public.qualifications q on q.id = p.qualification_id
+       where t.task like 'Treat where they fall%' and p.part in ('does', 'consulted') order by p.part, r.slug`,
+    );
+    assert.deepEqual(parts, [
+      { part: "consulted", slug: "medic", code: "sar-medic" },
+      { part: "consulted", slug: "sensor-operator", code: null },
+      { part: "does", slug: "medic", code: "field-medic" },
+    ]);
+    await who.getByRole("button", { name: "Save who has a part" }).click();
+    await told(who, "Nothing was changed.");
+
+    // A new task of the spine; a drill belongs to a situation.
+    const adding = await addRecord(async (form) => {
+      await form.getByLabel("Task", { exact: true }).fill("Sound the alarm");
+      await form.getByLabel("Phase").selectOption({ label: "Drill" });
+      await form.getByLabel("Echelon").selectOption({ label: "Ship" });
+    });
+    await told(adding, "A situation's task has the phase Drill, and no other task does.");
+    await adding.getByLabel("Phase").selectOption({ label: "Underway" });
+    await adding.getByRole("button", { name: "Add the standing task" }).click();
+    await told(adding, "Added.");
+    const made = await one("select phase, echelon, informed_audience, needed_from_stage, event_type_id from public.standing_tasks where task = 'Sound the alarm'");
+    assert.deepEqual(made, { phase: "underway", echelon: "ship", informed_audience: "", needed_from_stage: null, event_type_id: null });
+    const alarm = await openRecord("Sound the alarm");
+    await alarm.locator("form.record-needs").getByRole("button", { name: "Save who has a part" }).click();
+    await told(alarm.locator("form.record-needs"), /Say who is under "Does"/);
+    await alarm.locator("summary", { hasText: "Remove this standing task" }).click();
+    await alarm.getByRole("button", { name: "Yes, remove it" }).click();
+    await page.locator("details.record:visible summary strong", { hasText: /^Sound the alarm$/ }).waitFor({ state: "detached" });
+
+    // A role gains its place in the matrix in its own editor, and a speciality its role.
+    await openEditor("Roles");
+    const analyst = await openRecord("Analyst");
+    assert.equal(await analyst.getByLabel("Exists from stage").inputValue(), "2");
+    assert.equal(await analyst.getByLabel("Until then, held by").locator("option:checked").innerText(), "Task Force Intelligence Officer");
+    await openEditor("Qualifications");
+    assert.equal(await (await openRecord("Torpedo Operator")).getByLabel("A speciality of").locator("option:checked").innerText(), "Gunner");
+
+    await page.goto(`${site}/admin/logs?show=structure`);
+    await page.locator(".log:visible").first().waitFor();
+    const text = await logText();
+    assert.match(text, /Ada Vance named the Field Medic \(Medic\) under does for the task "Treat where they fall; move to the medical bay"/);
+    assert.match(text, /Ada Vance took the Medic off does for the task "Treat where they fall; move to the medical bay"/);
+    assert.match(text, /Ada Vance added a standing task to the spine: "Sound the alarm"/);
+    assert.match(text, /Ada Vance removed a standing task from the spine: "Sound the alarm"/);
   });
 
   await check("no page raised a script error", async () => {

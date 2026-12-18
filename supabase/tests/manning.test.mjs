@@ -72,7 +72,7 @@ before(async () => {
 
   post.gunner1 = await fleet.positionId("Training Ship", "Gunner 1");
   post.gunner2 = await fleet.positionId("Training Ship", "Gunner 2");
-  post.helm = await fleet.positionId("Training Ship", "Helmsman");
+  post.helm = await fleet.positionId("Training Ship", "Helm");
   post.commander = await fleet.positionId("Fleet Command", "Fleet Commander");
   for (const name of ["Training Ship", "Fleet Command", "Task Force Jericho"]) {
     unit[name] = (await fleet.one("select id from public.units where name = $1", [name])).id;

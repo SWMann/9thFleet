@@ -2,6 +2,7 @@ import "server-only";
 import { shipKindOf, shipKinds } from "./ship-kinds";
 import { areaPictures, domains } from "@/lib/areas";
 import { gate } from "@/lib/admin";
+import { audiences, echelons, parts as matrixParts, phases, rates, type PartKey } from "@/lib/matrix-rules";
 import { paragraphs, weapons } from "@/lib/operations-form";
 import { createClient } from "@/lib/supabase/server";
 
@@ -21,7 +22,7 @@ import { createClient } from "@/lib/supabase/server";
 export type Option = { value: string; label: string };
 
 /** Where a field's choices come from when they are other records. */
-type Source = "areas" | "roles" | "units" | "posts";
+type Source = "areas" | "roles" | "units" | "posts" | "event-types" | "situations";
 
 type Common = {
   key: string;
@@ -41,18 +42,19 @@ export type FieldSpec =
   /** A list, one entry to a line. */
   | (Common & { kind: "lines"; most: number })
   | (Common & { kind: "number"; min: number; max: number })
-  | (Common & { kind: "choice"; options: Option[] })
+  /** One of a list. With `blank`, choosing none is kept as empty text, for a column that holds text and never nothing. */
+  | (Common & { kind: "choice"; options: Option[]; blank?: boolean })
   | (Common & { kind: "record"; source: Source })
   | (Common & { kind: "yes-no" });
 
 /** A field as the form is given it, with its choices filled in. */
 export type Field = Exclude<FieldSpec, { kind: "record" }> | (Common & { kind: "record"; source: Source; options: Option[] });
 
-export type SheetKey = "areas" | "roles" | "units" | "posts" | "qualifications" | "event-types" | "ships" | "ship-roles";
+export type SheetKey = "areas" | "roles" | "units" | "posts" | "qualifications" | "event-types" | "situations" | "tasks" | "ships" | "ship-roles";
 
 export type Sheet = {
   key: SheetKey;
-  table: "areas" | "fleet_roles" | "units" | "positions" | "qualifications" | "event_types" | "ship_models" | "ship_roles";
+  table: "areas" | "fleet_roles" | "units" | "positions" | "qualifications" | "event_types" | "situations" | "standing_tasks" | "ship_models" | "ship_roles";
   /** What one record is called, and several. */
   one: string;
   many: string;
@@ -60,6 +62,8 @@ export type Sheet = {
   fields: FieldSpec[];
   /** The table that holds what a record of this sheet needs, and the column that points back at it. */
   needs?: { table: "fleet_role_qualifications" | "position_qualifications"; column: "role_id" | "position_id"; about: string };
+  /** For standing tasks: each record has parts, the roles that do it, supervise it, lead it and are consulted and told. */
+  parts?: { about: string };
   /** What to say when a record cannot be removed because something hangs from it. */
   inUse: string;
   /** What to say when another record already has its name. Left out, it speaks of a name or an address. */
@@ -154,7 +158,7 @@ export const sheets: Sheet[] = [
     one: "role",
     many: "Roles",
     about: "What each kind of work is: what it does, what it needs and where it leads. Every post has a role.",
-    inUse: "This role still has posts. Move them to another role first.",
+    inUse: "This role still has posts, or a task, a situation or a speciality still names it. Move or remove those first.",
     needs: {
       table: "fleet_role_qualifications",
       column: "role_id",
@@ -179,6 +183,32 @@ export const sheets: Sheet[] = [
       { key: "duties", label: "What the role does", kind: "long", max: 4000, rows: 6, hint: "One duty to a line. Leave it empty until it is written." },
       reading("Sections of the manual for this role, on top of its area's. One to a line, as volume/section."),
       { key: "next_role_id", label: "Leads to", kind: "record", source: "roles", hint: "The role a holder moves on to. Leave it empty if there is none." },
+      {
+        key: "echelon",
+        label: "Sits at",
+        kind: "choice",
+        blank: true,
+        options: echelons.map((echelon) => ({ value: echelon.key, label: echelon.name })),
+        hint: "Where the role sits in the matrix of who does what. Leave it empty for a role the matrix does not name, such as a staff duty.",
+      },
+      { key: "rate", label: "Held by", kind: "choice", blank: true, options: rates.map((rate) => ({ value: rate.key, label: rate.name })) },
+      {
+        key: "exists_from_stage",
+        label: "Exists from stage",
+        kind: "number",
+        min: 1,
+        max: 9,
+        required: true,
+        initial: "1",
+        hint: "The stage the role first appears. Before it, the role below carries its tasks.",
+      },
+      {
+        key: "fallback_role_id",
+        label: "Until then, held by",
+        kind: "record",
+        source: "roles",
+        hint: "The role that carries this one's tasks until it exists. It can itself be carried by another, down to a role that exists at launch.",
+      },
       order,
     ],
   },
@@ -251,11 +281,26 @@ export const sheets: Sheet[] = [
     one: "qualification",
     many: "Qualifications",
     about: "What members earn in training. A role or a post can need one.",
-    inUse: "Someone holds this qualification, or a role or post needs it. Take those away first.",
+    inUse: "Someone holds this qualification, a role or post needs it, or a task names it as a speciality. Take those away first.",
     fields: [
       { key: "name", label: "Name", kind: "text", max: 60, required: true },
       { key: "code", label: "Code", kind: "slug", required: true, onlyWhenNew: true, hint: "A short name for it that never changes: net-controller." },
       { key: "description", label: "What it means", kind: "long", rich: true, max: 400, rows: 2, hint: "One sentence on what its holder has shown they can do." },
+      {
+        key: "speciality_of_role_id",
+        label: "A speciality of",
+        kind: "record",
+        source: "roles",
+        hint: "For a speciality: the role it belongs to. A Torpedo Operator is a Gunner who holds the qualification. A task can then name the speciality. Leave it empty for any other qualification.",
+      },
+      {
+        key: "exists_from_stage",
+        label: "Told apart from stage",
+        kind: "number",
+        min: 1,
+        max: 9,
+        hint: "For a speciality: the stage its tasks become its own. Until then they are the role's.",
+      },
     ],
   },
   {
@@ -271,6 +316,35 @@ export const sheets: Sheet[] = [
       { key: "key", label: "Code", kind: "slug", max: 40, required: true, onlyWhenNew: true, hint: "A short name for it that never changes: boarding-drill." },
       { key: "run_by", label: "Usually run by", kind: "text", max: 80, hint: "Shown to whoever drafts one: Training team." },
       { key: "example", label: "Such as", kind: "text", max: 200, hint: "An example, shown to whoever drafts one." },
+      { key: "family", label: "Family", kind: "text", max: 40, hint: "Presence and response, Offensive, Protective or Enabling. The types are grouped by it." },
+      { key: "aim", label: "Aim", kind: "text", max: 200, hint: "What one is for, in a sentence." },
+      {
+        key: "opens_at_stage",
+        label: "Opens at stage",
+        kind: "number",
+        min: 1,
+        max: 9,
+        required: true,
+        initial: "1",
+        hint: "The stage the type first runs. Every task of its own takes this stage. It does not stop anyone drafting one sooner.",
+      },
+      { key: "needs", label: "Needs", kind: "text", max: 120, hint: "What must be there before one can run: A second ship. Leave it empty for nothing." },
+      { key: "minimum_force", label: "Minimum force", kind: "text", max: 120, hint: "The least it can sail with." },
+      { key: "typical_force", label: "Typical force", kind: "text", max: 120, hint: "What it is planned around." },
+      {
+        key: "planning",
+        label: "Planned or reactive",
+        kind: "choice",
+        required: true,
+        initial: "planned",
+        options: [
+          { value: "planned", label: "Planned" },
+          { value: "reactive", label: "Reactive" },
+          { value: "either", label: "Reactive or planned" },
+        ],
+      },
+      { key: "contact", label: "Contact", kind: "text", max: 40, hint: "How likely a fight is: Unlikely, Possible, Likely, Expected." },
+      { key: "notes", label: "Notes", kind: "text", max: 300 },
       { key: "instructors_may_draft", label: "Instructors may draft it, as well as command", kind: "yes-no" },
       { key: "needs_approval", label: "A draft by anyone but command needs command's approval before it is announced", kind: "yes-no" },
       {
@@ -291,6 +365,60 @@ export const sheets: Sheet[] = [
         hint: "What a new event of this type starts with. Leave it empty for none.",
       },
       ...paragraphs.flatMap((paragraph, index) => section(paragraph.key, index + 1, paragraph.name, paragraph.holds)),
+      order,
+    ],
+  },
+  {
+    key: "situations",
+    table: "situations",
+    one: "situation",
+    many: "Situations",
+    about: "What can land on any operation: a contact, a casualty, a commander dropping out. Each has a drill, whose tasks are kept under Standing tasks.",
+    inUse: "This situation could not be removed. Try again.",
+    taken: "Another situation already has that name or address.",
+    fields: [
+      { key: "name", label: "Name", kind: "text", max: 60, required: true },
+      { key: "slug", label: "Address", kind: "slug", required: true, hint: "The end of its address on the site: /operations/situations/hostile-contact. Changing it breaks links to the old one." },
+      { key: "what_you_see", label: "What you see", kind: "text", max: 200 },
+      { key: "called_by_role_id", label: "Who calls it on the net", kind: "record", source: "roles", hint: "The role that says it first." },
+      { key: "owned_by_role_id", label: "Who owns it", kind: "record", source: "roles", hint: "The role that runs the drill until it is over." },
+      { key: "notes", label: "Notes", kind: "text", max: 300 },
+      order,
+    ],
+  },
+  {
+    key: "tasks",
+    table: "standing_tasks",
+    one: "standing task",
+    many: "Standing tasks",
+    about: "Who does what on an operation night: the spine every operation shares, a module for each type and a drill for each situation. Each task names roles, never people.",
+    inUse: "This task could not be removed. Try again.",
+    parts: {
+      about:
+        "Name each role exactly as its page does, or a speciality by its name. Several roles are separated by a semicolon and a space, as in the workbook: Commanding Officer; Lead Medic. One role does a task, one leads it, and one at most supervises in each way.",
+    },
+    fields: [
+      { key: "task", label: "Task", kind: "text", max: 300, required: true },
+      { key: "event_type_id", label: "Of the type", kind: "record", source: "event-types", hint: "For a task of one type's module. Leave both this and the next empty for a task every operation shares." },
+      { key: "situation_id", label: "Of the situation", kind: "record", source: "situations", hint: "For a task of a situation's drill. Its phase is then Drill." },
+      { key: "phase", label: "Phase", kind: "choice", required: true, options: phases.map((phase) => ({ value: phase.key, label: phase.name })), hint: "Drill for a situation's task, and for no other." },
+      { key: "echelon", label: "Echelon", kind: "choice", required: true, options: echelons.map((echelon) => ({ value: echelon.key, label: echelon.name })) },
+      {
+        key: "needed_from_stage",
+        label: "Needed from stage",
+        kind: "number",
+        min: 1,
+        max: 9,
+        hint: "The first stage the task exists. Leave it empty for a type's task, which takes its type's stage.",
+      },
+      {
+        key: "informed_audience",
+        label: "Told as well as the roles named",
+        kind: "choice",
+        blank: true,
+        options: audiences.map((audience) => ({ value: audience.key, label: audience.name })),
+      },
+      { key: "notes", label: "Notes", kind: "text", max: 300 },
       order,
     ],
   },
@@ -350,11 +478,13 @@ export type EditRecord = {
   values: Record<string, string>;
   /** What it needs: the ids of the qualifications, and which are let off when acting. */
   needs: { id: string; waived: boolean }[];
+  /** For a standing task: who has each part, as names separated by a semicolon and a space. */
+  parts: Record<PartKey, string> | null;
 };
 
 export type Loaded =
   | { state: "no-database" }
-  | { state: "ready"; sheet: Sheet; fields: Field[]; records: EditRecord[]; qualifications: Option[] };
+  | { state: "ready"; sheet: Sheet; fields: Field[]; records: EditRecord[]; qualifications: Option[]; holders: string[] };
 
 type Row = Record<string, unknown>;
 
@@ -371,16 +501,24 @@ export async function loadSheet(sheet: Sheet): Promise<Loaded> {
   const supabase = await createClient();
   if (!supabase) return { state: "no-database" };
 
-  const [rows, areas, roles, units, posts, qualifications, needs] = await Promise.all([
+  const [rows, areas, roles, units, posts, qualifications, needs, eventTypes, situations, partRows] = await Promise.all([
     supabase.from(sheet.table).select("*"),
     supabase.from("areas").select("id, name, sort_order"),
     supabase.from("fleet_roles").select("id, name, kind, area_id, sort_order"),
     supabase.from("units").select("id, name, parent_id, sort_order"),
     supabase.from("positions").select("id, title, unit_id, kind"),
-    supabase.from("qualifications").select("id, name"),
+    supabase.from("qualifications").select("id, name, speciality_of_role_id"),
     sheet.needs ? supabase.from(sheet.needs.table).select("*") : Promise.resolve({ data: [] as Row[], error: null }),
+    supabase.from("event_types").select("id, name, sort_order"),
+    sheet.key === "tasks" ? supabase.from("situations").select("id, name, sort_order") : Promise.resolve({ data: [] as Row[], error: null }),
+    // There are more parts than one answer holds, so they are read in two.
+    sheet.parts
+      ? Promise.all([0, 1000, 2000].map((from) => supabase.from("standing_task_parts").select("task_id, part, role_id, qualification_id").order("id").range(from, from + 999))).then(
+          (pages) => ({ data: pages.flatMap((page) => (page.data ?? []) as Row[]), error: pages.find((page) => page.error)?.error ?? null }),
+        )
+      : Promise.resolve({ data: [] as Row[], error: null }),
   ]);
-  for (const result of [rows, areas, roles, units, posts, qualifications, needs]) {
+  for (const result of [rows, areas, roles, units, posts, qualifications, needs, eventTypes, situations, partRows]) {
     if (result.error) throw new Error(`The ${sheet.many.toLowerCase()} could not be read: ${result.error.message}`);
   }
 
@@ -413,6 +551,30 @@ export async function loadSheet(sheet: Sheet): Promise<Loaded> {
       .filter((row) => row.kind === "primary")
       .map((row) => ({ value: row.id as string, label: `${unitPath(row.unit_id)}: ${row.title}` }))
       .sort((a, b) => a.label.localeCompare(b.label)),
+    "event-types": ((eventTypes.data ?? []) as Row[])
+      .sort((a, b) => Number(a.sort_order) - Number(b.sort_order))
+      .map((row) => ({ value: row.id as string, label: row.name as string })),
+    situations: ((situations.data ?? []) as Row[])
+      .sort((a, b) => Number(a.sort_order) - Number(b.sort_order))
+      .map((row) => ({ value: row.id as string, label: row.name as string })),
+  };
+  const typeName = new Map(options["event-types"].map((option) => [option.value, option.label]));
+  const situationName = new Map(options.situations.map((option) => [option.value, option.label]));
+  const qualificationName = new Map(((qualifications.data ?? []) as Row[]).map((row) => [row.id as string, row.name as string]));
+  /** A task's parts as the form shows them: names, as the workbook writes them. */
+  const partsOf = (taskId: string): Record<PartKey, string> => {
+    const mine = ((partRows.data ?? []) as Row[]).filter((row) => row.task_id === taskId);
+    return Object.fromEntries(
+      matrixParts.map((part) => [
+        part.key,
+        mine
+          .filter((row) => row.part === part.key)
+          .map((row) => (row.qualification_id ? qualificationName.get(row.qualification_id as string) : roleName.get(row.role_id as string)) ?? "")
+          .filter(Boolean)
+          .sort((a, b) => a.localeCompare(b))
+          .join("; "),
+      ]),
+    ) as Record<PartKey, string>;
   };
   const fields: Field[] = sheet.fields.map((field) => (field.kind === "record" ? { ...field, options: options[field.source] } : field));
 
@@ -453,6 +615,17 @@ export async function loadSheet(sheet: Sheet): Promise<Loaded> {
           };
         case "ship-roles":
           return { title: row.name as string, note: (row.description as string) || "", group: "" };
+        case "situations":
+          return { title: row.name as string, note: (row.what_you_see as string) || "", group: "" };
+        case "tasks": {
+          const phase = phases.find((entry) => entry.key === row.phase);
+          const home = row.situation_id
+            ? `Drill: ${situationName.get(row.situation_id as string) ?? "a situation"}`
+            : row.event_type_id
+              ? `Module: ${typeName.get(row.event_type_id as string) ?? "a type"}`
+              : "The spine: every operation";
+          return { title: row.task as string, note: phase?.name ?? "", group: `${row.situation_id ? "3" : row.event_type_id ? "2" : "1"}${home}` };
+        }
         default:
           return { title: row.name as string, note: String(row.code ?? ""), group: "" };
       }
@@ -466,11 +639,14 @@ export async function loadSheet(sheet: Sheet): Promise<Loaded> {
             .filter((need) => need[sheet.needs!.column] === id)
             .map((need) => ({ id: need.qualification_id as string, waived: need.waived_when_acting === true }))
         : [],
+      parts: sheet.parts ? partsOf(id) : null,
     };
   });
 
   const place = (row: EditRecord) => Number(row.values.sort_order ?? 0);
   records.sort((a, b) => a.group.localeCompare(b.group) || place(a) - place(b) || a.title.localeCompare(b.title));
+  // The tasks are grouped spine first, then modules, then drills: the number that sorted them is dropped.
+  if (sheet.key === "tasks") for (const record of records) record.group = record.group.slice(1);
   if (sheet.key === "units") {
     // Units read best as the tree they are: each under the one above it.
     for (const record of records) record.title = unitPath(record.id) || record.title;
@@ -485,6 +661,13 @@ export async function loadSheet(sheet: Sheet): Promise<Loaded> {
     qualifications: ((qualifications.data ?? []) as Row[])
       .map((row) => ({ value: row.id as string, label: row.name as string }))
       .sort((a, b) => a.label.localeCompare(b.label)),
+    // Every name a part may hold: the roles, and the specialities of a role.
+    holders: sheet.parts
+      ? [
+          ...roleRows.map((row) => row.name as string),
+          ...((qualifications.data ?? []) as Row[]).filter((row) => row.speciality_of_role_id).map((row) => row.name as string),
+        ].sort((a, b) => a.localeCompare(b))
+      : [],
   };
 }
 
@@ -497,7 +680,7 @@ export async function countStructure(): Promise<{ state: "no-database" } | { sta
     if (error) throw new Error(`The ${table} could not be counted: ${error.message}`);
     return (data ?? []).length;
   };
-  const [areas, roles, units, posts, qualifications, grades, eventTypes, ships, shipRoles] = await Promise.all([
+  const [areas, roles, units, posts, qualifications, grades, eventTypes, ships, shipRoles, situations, tasks] = await Promise.all([
     read("areas", "id"),
     read("fleet_roles", "id"),
     read("units", "id"),
@@ -507,8 +690,10 @@ export async function countStructure(): Promise<{ state: "no-database" } | { sta
     read("event_types", "id"),
     read("ship_models", "id"),
     read("ship_roles", "id"),
+    read("situations", "id"),
+    read("standing_tasks", "id"),
   ]);
-  return { state: "ready", counts: { areas, roles, units, posts, qualifications, grades, "event-types": eventTypes, ships, "ship-roles": shipRoles } };
+  return { state: "ready", counts: { areas, roles, units, posts, qualifications, grades, "event-types": eventTypes, ships, "ship-roles": shipRoles, situations, tasks } };
 }
 
 export type RankTable =

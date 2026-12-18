@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { refused, turnedDown, type Attempt } from "@/lib/activity";
 import { explainRefusal } from "@/lib/refusals";
+import { parts as matrixParts } from "@/lib/matrix-rules";
 import { GRADES, sheetOf, type FieldSpec, type Sheet } from "@/lib/structure";
 import { createClient } from "@/lib/supabase/server";
 import { withoutMentions } from "@/lib/rich/markdown";
@@ -110,7 +111,7 @@ function read(field: FieldSpec, formData: FormData): { value: Value } | { proble
       return { value };
     }
     case "choice": {
-      if (text === "") return field.required ? missing : { value: null };
+      if (text === "") return field.required ? missing : { value: field.blank ? "" : null };
       if (!field.options.some((option) => option.value === text)) return { problem: `Choose "${field.label}" from the list.` };
       return { value: text };
     }
@@ -175,6 +176,18 @@ async function save(session: Session, formData: FormData): Promise<EditResult> {
       record.nominal_grade = null;
       record.max_grade = null;
       record.is_entry = false;
+    }
+  }
+  if (sheet.key === "roles" && id !== "" && record.fallback_role_id === id) {
+    return { ok: false, message: "A role cannot carry its own tasks until it exists. Choose another, or none." };
+  }
+  if (sheet.key === "qualifications" && record.exists_from_stage !== null && record.exists_from_stage !== undefined && !record.speciality_of_role_id) {
+    return { ok: false, message: "Only a speciality is told apart from a stage. Say which role it is a speciality of, or leave the stage empty." };
+  }
+  if (sheet.key === "tasks") {
+    if (record.event_type_id && record.situation_id) return { ok: false, message: "A task is of one type or of one situation, not both." };
+    if (Boolean(record.situation_id) !== (record.phase === "drill")) {
+      return { ok: false, message: "A situation's task has the phase Drill, and no other task does." };
     }
   }
   if ((sheet.key === "units" && record.parent_id === id) || (sheet.key === "roles" && record.next_role_id === id)) {
@@ -260,6 +273,74 @@ export async function saveNeeds(_previous: EditResult, formData: FormData): Prom
       if (!data || data.length === 0) return said(session, "structure.needs", ADMINS_ONLY);
       changed += 1;
     }
+  }
+  if (changed === 0) return { ok: true, message: "Nothing was changed." };
+  refresh();
+  return { ok: true, message: "Saved." };
+}
+
+/**
+ * Set who has a part in a standing task. Each part is given as names, a role's
+ * or a speciality's, as the workbook writes them. Only what differs is sent.
+ */
+export async function saveParts(_previous: EditResult, formData: FormData): Promise<EditResult> {
+  const session = await signedIn();
+  if (!session) return NOT_CONNECTED;
+  const result = await setParts(session, formData);
+  const stamp = Date.now();
+  if (result.ok) return { ...result, stamp };
+  const values: Record<string, string> = {};
+  for (const part of matrixParts) values[part.key] = String(formData.get(part.key) ?? "");
+  return { ...result, values, stamp };
+}
+
+async function setParts(session: Session, formData: FormData): Promise<EditResult> {
+  const sheet = sheetOf(String(formData.get("sheet") ?? ""));
+  const id = String(formData.get("id") ?? "");
+  if (!sheet?.parts || !UUID.test(id)) return said(session, "structure.parts", NOT_THIS_PAGE);
+
+  const [roles, specialities, current] = await Promise.all([
+    session.supabase.from("fleet_roles").select("id, name"),
+    session.supabase.from("qualifications").select("id, name, speciality_of_role_id"),
+    session.supabase.from("standing_task_parts").select("id, part, role_id, qualification_id").eq("task_id", id),
+  ]);
+  const unread = roles.error ?? specialities.error ?? current.error;
+  if (unread) return failed(session, "structure.parts", unread, "The task's parts could not be read. Try again.");
+  const lower = (name: string) => name.toLowerCase().replace(/\s+/g, " ").trim();
+  const holder = new Map<string, { role_id: string; qualification_id: string | null }>();
+  for (const row of roles.data ?? []) holder.set(lower(row.name as string), { role_id: row.id as string, qualification_id: null });
+  // A speciality's name wins over a role of the same name: it is the narrower of the two.
+  for (const row of (specialities.data ?? []).filter((entry) => entry.speciality_of_role_id)) holder.set(lower(row.name as string), { role_id: row.speciality_of_role_id as string, qualification_id: row.id as string });
+
+  const key = (part: string, row: { role_id: unknown; qualification_id: unknown }) => `${part}|${row.role_id}|${row.qualification_id ?? ""}`;
+  const wanted = new Map<string, { part: string; role_id: string; qualification_id: string | null }>();
+  for (const part of matrixParts) {
+    const raw = formData.get(part.key);
+    const names = (typeof raw === "string" ? raw : "").split(";").map((name) => name.trim()).filter(Boolean);
+    if (names.length === 0 && (part.key === "does" || part.key === "leads")) return { ok: false, message: `Say who is under "${part.name}". Every task has one role that does it and one that leads it.` };
+    if (part.single && names.length > 1) return { ok: false, message: `"${part.name}" is one role. Put the others under Consulted or Informed.` };
+    for (const name of names) {
+      const found = holder.get(lower(name));
+      if (!found) return { ok: false, message: `"${name}" is not a role or a speciality. Write it as its page names it.` };
+      wanted.set(key(part.key, found), { part: part.key, ...found });
+    }
+  }
+
+  const held = new Map((current.data ?? []).map((row) => [key(row.part as string, row), row.id as string]));
+  let changed = 0;
+  // What goes is taken off first, so a part that holds one role can be given another.
+  for (const [line, partId] of held) {
+    if (wanted.has(line)) continue;
+    const { data, error } = await session.supabase.from("standing_task_parts").delete().eq("id", partId).select("id");
+    if (error) return failed(session, "structure.parts", error, explain(sheet, error));
+    if (!data || data.length === 0) return said(session, "structure.parts", ADMINS_ONLY);
+    changed += 1;
+  }
+  for (const [line, part] of wanted) {
+    if (held.has(line)) continue;
+    const { error } = await session.supabase.from("standing_task_parts").insert({ task_id: id, ...part });
+    if (error) return failed(session, "structure.parts", error, explain(sheet, error));
+    changed += 1;
   }
   if (changed === 0) return { ok: true, message: "Nothing was changed." };
   refresh();

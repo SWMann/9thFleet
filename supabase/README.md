@@ -33,6 +33,7 @@ or let someone promote themselves.
 | `migrations/…_ship_register.sql` | The ship register: models, crew templates by role, each member's hulls with a ready mark and a private note, what an event's plan needs by model, and what owners offer |
 | `migrations/…_ship_board.sql` | The fleet board: ship roles (an admin's sheet) and each model's roles with one primary (command's); a hull in claim, a third mark beside ready and not ready; a first classification of the models |
 | `migrations/…_crew_templates_depth.sql` | Crew templates in depth: departments per template, stations with a name, a minimum to sail, a brief and a stand-in, and a source line; the Idris as Volume 1 sets it out |
+| `migrations/…_responsibility_matrix.sql` | The responsibility matrix: roles with an echelon, a stage and a fallback, renamed to the matrix's names; specialities as qualifications on a base role; event types with what each needs; situations; and the standing tasks with who has a part in each, seeded from the Fleet Commander's workbook |
 | `migrations/…_quick_wins.sql` | Calendar feed keys and the feed view, the monthly returns and the job that writes them, and the terms of secondary duties |
 | `tests/` | Tests that sign in as each kind of person and check what they can and cannot do |
 
@@ -51,6 +52,14 @@ A **fleet role** is a kind of work, such as Gunner. Every position has one, and 
 It is not a member's role on the site (instructor, staff, command or admin), which is kept in
 `member_roles`.
 
+A **speciality** is a qualification that names the role it belongs to: a Torpedo Operator is a
+Gunner who holds it. It is not a role, and no post is of it.
+
+A **standing task** is one line of the responsibility matrix: something done on every operation,
+on every operation of one type, or whenever one situation arises. Its **parts** name the roles
+that do it, supervise it, lead it and are consulted and told. It is not the task command writes
+for a unit of one event, which is in `event_unit_tasks`.
+
 ## The rules
 
 Staff look after people, command makes appointments, and the admin owns the structure.
@@ -59,11 +68,11 @@ Staff look after people, command makes appointments, and the admin owns the stru
 | --- | --- | --- |
 | Visitor, not signed in | Whether recruitment is open, the grades and the rank names, and the structure: areas, roles, units, positions and the qualifications each requires. Never who holds one | Send a piracy report, and read nothing back |
 | Applicant | The same, and their own record and their own application | Set a character name and an RSI handle, apply while recruitment is open, withdraw |
-| Recruit, auxiliary, member, reservist | The serving fleet, the order of battle, who holds which position now and which qualification, every announced event with its orders, roll and report, their own service record, the hostile list as it stands today, issued routine orders, the training syllabus and their own lessons passed, the ship register, the models and crew templates, and what is offered for each event | Change their RSI handle. Reply to an event until its roll closes. Stand in for an empty entry position if they hold none. Mark an issue of routine orders as read. Register their own ships, name them, mark them ready, not ready or in claim, and write a note on each. Offer a ready ship for an event they are attending, until the roll closes. A full member can apply for the cadet course |
+| Recruit, auxiliary, member, reservist | The serving fleet, the order of battle, who holds which position now and which qualification, every announced event with its orders, roll and report, their own service record, the hostile list as it stands today, issued routine orders, the training syllabus and their own lessons passed, the ship register, the models and crew templates, what is offered for each event, and the responsibility matrix: the situations, the standing tasks and who has a part in each | Change their RSI handle. Reply to an event until its roll closes. Stand in for an empty entry position if they hold none. Mark an issue of routine orders as read. Register their own ships, name them, mark them ready, not ready or in claim, and write a note on each. Offer a ready ship for an event they are attending, until the roll closes. A full member can apply for the cadet course |
 | Instructor | The same, and every member's lessons passed | Sign off a lesson for someone else, in their own name, and withdraw their own sign-off until the award. Award a qualification to someone else once every lesson of its course is passed. Draft an event of a type that is open to instructors, which at the start is training |
 | Staff | Everyone, every application and the interview notes, and any member's service record | Move applications through their stages. Move a member between recruit, auxiliary, member and reserve. Set a member's service |
 | Command | The same as staff, every entry of the hostile list: waiting, declined, lifted and lapsed, the piracy reports, the draft of routine orders and who has read each issue, and every owner's note on a ship | Appoint members to positions, promote within a band, discharge and reinstate. Draft and run any event. Keep the hostile list. Handle and delete piracy reports. Draft, issue and correct routine orders. Edit the syllabus: the lessons of each course and what a course requires first. Register a ship for anyone or as the fleet's, correct any entry, offer the fleet's ships, and keep the crew templates and each model's roles |
-| Admin | Everything, including the audit log, the activity log and the page counts | Keep the order of battle, the areas and roles, the qualifications, the ship models, the ship roles and the rank names. Grant roles on the site, open recruitment, open a service, move the fleet to a new stage |
+| Admin | Everything, including the audit log, the activity log and the page counts | Keep the order of battle, the areas and roles, the qualifications and which are specialities, the ship models, the ship roles, the rank names, and the responsibility matrix: the situations, the standing tasks and who has a part in each. Grant roles on the site, open recruitment, open a service, move the fleet to a new stage |
 
 Roles add up: an admin holds every role. Things the database decides for itself:
 
@@ -284,6 +293,19 @@ Roles add up: an admin holds every role. Things the database decides for itself:
 - **A weekly event drafts the next one.** When it is closed, or cancelled after it was announced,
   the database drafts next week's with the same details and orders, in the name of whoever closed
   it. A number at the end of the title goes up by one. The draft is never announced by itself.
+- **The matrix is the serving fleet's to read and an admin's to keep.** The situations, the standing
+  tasks and who has a part in each are sent to the serving fleet and to nobody outside it. A role's
+  echelon, the stage it exists from and the role that carries it until then are part of the
+  structure, which anyone reads.
+- **A role's tasks are carried until it exists.** A role names the role that carries its tasks
+  before its own stage, and that chain cannot run in a circle.
+- **A task has one home.** It belongs to the spine, to one type of event or to one situation, and
+  only a situation's task is a drill. One role does it, one leads it, and one at most supervises in
+  each way; several may be consulted and told, each once. Removing a type or a situation takes its
+  tasks with it.
+- **A speciality is named with its own role.** A part that names a speciality names the role it
+  belongs to, a speciality that tasks name keeps its role, and a role that a task names cannot be
+  removed until it is taken off the task.
 - **The grades are fixed.** Their codes, bands and order cannot be changed through the website. An
   admin can change what each service calls a grade and what a member at that grade usually does.
 - **Names are unique inside the fleet.** Someone outside it cannot find out which are taken.

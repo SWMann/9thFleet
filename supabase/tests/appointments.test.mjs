@@ -182,7 +182,7 @@ test("only a full member holds a position", async () => {
   const recruit = await fresh("Recruit", { status: "recruit" });
   await fleet.qualify(recruit, "radio-user", "navy-crew");
   await assert.rejects(
-    appoint(who.command, recruit, await fleet.positionId("Training Ship", "Helmsman")),
+    appoint(who.command, recruit, await fleet.positionId("Training Ship", "Helm")),
     /Only a full member/,
   );
 });
@@ -190,7 +190,7 @@ test("only a full member holds a position", async () => {
 test("a Navy position goes to a member of the Navy", async () => {
   const soldier = await crewMember("Soldier", { service: "army" });
   await assert.rejects(
-    appoint(who.command, soldier, await fleet.positionId("Training Ship", "Helmsman")),
+    appoint(who.command, soldier, await fleet.positionId("Training Ship", "Helm")),
     /belongs to the Navy/,
   );
 });
@@ -308,12 +308,12 @@ test("an officer position needs a commission, unless the appointment is acting",
 test("a commissioned officer takes an officer position in their own right, or is confirmed in it", async () => {
   const id = await crewMember("Guns");
   await fleet.qualify(id, "commission");
-  const made = await appoint(who.command, id, await fleet.positionId("Bridge", "Tactical Officer"), { grade_code: "O2" });
+  const made = await appoint(who.command, id, await fleet.positionId("Bridge", "Officer of the Watch"), { grade_code: "O2" });
   assert.equal(made.acting, false);
   assert.equal((await fleet.rosterLine(id)).rank_name, "Lieutenant Junior Grade");
 
   const acting = await crewMember("Wings");
-  const flight = await appoint(who.command, acting, await fleet.positionId("A Flight", "Flight Lead"), { acting: true });
+  const flight = await appoint(who.command, acting, await fleet.positionId("A Flight", "Flight Leader"), { acting: true });
   await fleet.qualify(acting, "commission");
   assert.equal(await fleet.as(who.command).changed("update public.assignments set acting = false where id = $1", [flight.id]), 1);
 });
@@ -323,8 +323,8 @@ test("moving to a new position keeps the grade if it fits and otherwise takes th
   const first = await appoint(who.command, id, await fleet.positionId("Gunnery", "Turret Gunner 4"), { grade_code: "E3" });
   await end(who.command, first.id);
 
-  // E3 is inside the Senior Engineer's band of E3 to E5.
-  const second = await appoint(who.command, id, await fleet.positionId("Engineering", "Senior Engineer"));
+  // E3 is inside the Lead Engineer's band of E3 to E5.
+  const second = await appoint(who.command, id, await fleet.positionId("Engineering", "Lead Engineer"));
   assert.equal(second.grade_code, "E3");
   await end(who.command, second.id);
 
@@ -337,7 +337,7 @@ test("moving to a new position keeps the grade if it fits and otherwise takes th
 test("rank is kept for 30 days after leaving a position, then drops to the bottom of the band", async () => {
   const cases = [
     { name: "Rating", unit: "Gunnery", title: "Turret Gunner 5", grade: "E3", floor: "E2" },
-    { name: "Petty officer", unit: "Bridge", title: "Helmsman", grade: "E5", floor: "E4" },
+    { name: "Petty officer", unit: "Bridge", title: "Helm", grade: "E5", floor: "E4" },
     { name: "Officer", unit: "Escort One", title: "Commanding Officer", grade: "O2", floor: "O1", commission: true },
   ];
   for (const item of cases) {
@@ -356,7 +356,7 @@ test("rank is kept for 30 days after leaving a position, then drops to the botto
 
 test("time spent acting up does not cost someone their own grade", async () => {
   const id = await crewMember("Stand-in");
-  const own = await appoint(who.command, id, await fleet.positionId("Gunnery", "Gunnery Chief"), { grade_code: "E6" });
+  const own = await appoint(who.command, id, await fleet.positionId("Gunnery", "Lead Gunner"), { grade_code: "E6" });
 
   // They left their own position 40 days ago to act as Executive Officer.
   await backdate(own.id, 200, 40);

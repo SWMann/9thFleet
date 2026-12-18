@@ -44,10 +44,11 @@ async function SheetEditor({ params }: { params: Props["params"] }) {
           Every <strong>{sheet.one}</strong>
         </h2>
         <Editor
-          sheet={{ key: sheet.key, one: sheet.one, needsAbout: sheet.needs?.about ?? null }}
+          sheet={{ key: sheet.key, one: sheet.one, needsAbout: sheet.needs?.about ?? null, partsAbout: sheet.parts?.about ?? null }}
           fields={loaded.fields}
           records={loaded.records}
           qualifications={loaded.qualifications}
+          holders={loaded.holders}
         />
       </section>
     </>
