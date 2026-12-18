@@ -107,6 +107,8 @@ export type FleetEvent = {
   rollClosesAt: string | null;
   /** Whether members can still change their reply. */
   rollOpen: boolean;
+  /** Whether join codes for the voice room can be taken yet: from an hour before the start until the planned end. */
+  voice: "early" | "open" | "closed";
   started: boolean;
   /** Closing it, or cancelling it once announced, drafts next week's. */
   repeatsWeekly: boolean;
@@ -330,6 +332,12 @@ function toEvent(
     announcedAt: row.announced_at,
     rollClosesAt: row.roll_closes_at,
     rollOpen: row.state === "announced" && row.roll_closes_at !== null && now < Date.parse(row.roll_closes_at),
+    voice:
+      now < Date.parse(row.starts_at) - 60 * 60_000
+        ? "early"
+        : now > Date.parse(row.starts_at) + row.duration_minutes * 60_000
+          ? "closed"
+          : "open",
     started: now >= Date.parse(row.starts_at),
     repeatsWeekly: row.repeats_weekly === true,
     openToRecruits: row.open_to_recruits !== false,

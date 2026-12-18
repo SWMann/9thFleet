@@ -26,6 +26,7 @@ import {
   moveEvent,
   removeExtraPost,
   replyToEvent,
+  takeJoinCode,
   saveKeyPosts,
   saveOpforPlan,
   saveOrders,
@@ -564,6 +565,29 @@ export function ReplyForm({ id, reply, onlyDecline = false }: { id: string; repl
         Not attending
       </button>
       <Result result={result} />
+    </form>
+  );
+}
+
+/**
+ * Ask for a join code for the event's voice room. The code is shown once, in a
+ * box that selects itself when touched, to be pasted into the voice app.
+ */
+export function JoinCodeForm({ id }: { id: string }) {
+  const [result, action, pending] = useActionState(takeJoinCode, untouched);
+  return (
+    <form action={action} className="join-code">
+      <input type="hidden" name="id" value={id} />
+      <button className="button" type="submit" disabled={pending}>
+        {pending ? "Making it" : result.code ? "Get a new join code" : "Get your join code"}
+      </button>
+      <Result result={result} />
+      {result.code ? (
+        <label className="join-code-box">
+          Your join code
+          <textarea readOnly rows={4} value={result.code} onFocus={(event) => event.currentTarget.select()} spellCheck={false} />
+        </label>
+      ) : null}
     </form>
   );
 }

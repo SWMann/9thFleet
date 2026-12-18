@@ -69,6 +69,10 @@ try {
       SUPABASE_URL: supabase.origin,
       SUPABASE_PUBLISHABLE_KEY: "sb_publishable_for_tests",
       DISCORD_ANNOUNCE_WEBHOOK: `http://127.0.0.1:${DISCORD_PORT}/api/webhooks/1/for-tests`,
+      // A voice service that is never called: the site only signs join codes with these.
+      LIVEKIT_URL: "ws://127.0.0.1:7880",
+      LIVEKIT_API_KEY: "key-for-tests",
+      LIVEKIT_API_SECRET: "a-secret-only-for-tests",
     },
   });
   const { site } = running;
@@ -754,6 +758,40 @@ try {
     // One post at a time.
     assert.equal(await page.getByRole("button", { name: "Stand in" }).count(), 0);
     await shot("operation-roll");
+  });
+  await check("a member attending takes a join code for the voice room, from an hour before the start", async () => {
+    // Ten hours out, the card says when the code can be taken and offers nothing.
+    await tab("Overview");
+    await page.getByText("Your join code can be taken here from one hour before the start.").waitFor();
+    assert.equal(await page.getByRole("button", { name: "Get your join code" }).count(), 0);
+
+    await supabase.sql("update public.events set starts_at = now() + interval '30 minutes' where title = 'Patrol 001'");
+    await openPatrol();
+    await page.getByRole("button", { name: "Get your join code" }).click();
+    await page.locator(".form-result").filter({ hasText: "Paste this code into the voice app and press Connect." }).waitFor();
+    const code = await page.getByLabel("Your join code").inputValue();
+    const [address, token] = code.split("#");
+    assert.equal(address, "ws://127.0.0.1:7880");
+    const claims = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
+    const event = await patrol();
+    const kitId = (await memberOf(kit)).id;
+    assert.equal(claims.video.room, `event-${event.id}`);
+    assert.equal(claims.sub, kitId);
+    assert.equal(claims.name, "Starman Recruit Kit Marlow");
+    assert.equal(claims.iss, "key-for-tests");
+    assert.ok(!code.includes("a-secret-only-for-tests"));
+    // The database keeps a line for the code, and it stops working an hour after the planned end.
+    const passes = await supabase.sql("select expires_at from public.voice_passes where event_id = $1 and member_id = $2", [event.id, kitId]);
+    assert.equal(passes.length, 1);
+    assert.equal(claims.exp, Math.floor(new Date(passes[0].expires_at).getTime() / 1000));
+    await shot("operation-voice");
+
+    // Whoever runs the event is offered one too, whether or not they have a place on the roll.
+    await signInAs(founder);
+    await openPatrol();
+    await page.getByRole("button", { name: "Get your join code" }).waitFor();
+    // Back to ten hours out for what follows.
+    await supabase.sql("update public.events set starts_at = now() + interval '10 hours' where title = 'Patrol 001'");
   });
   await check("whoever runs the event places a stand-in and takes one out", async () => {
     await signInAs(founder);

@@ -14,6 +14,7 @@ import { YourTime } from "@/components/YourTime";
 import { shortfall } from "@/lib/manning";
 import { getOperation, type FleetEvent, type Operation, type Person, type RollPost, type UnitTask } from "@/lib/operations";
 import { levelIcons, taskLevels } from "@/lib/tasks";
+import { voiceIsOn } from "@/lib/voice";
 import { formatWhen, hLabel, outcomeNames, returnedNames, serviceNames, stateNames, weapons, weaponsName } from "@/lib/operations-form";
 import {
   CopyButton,
@@ -24,6 +25,7 @@ import {
   OpforPlanForm,
   PlaceForm,
   RemoveStandIn,
+  JoinCodeForm,
   ReplyForm,
   ReportForm,
   ReturnForm,
@@ -224,6 +226,7 @@ async function Event({ params }: { params: Props["params"] }) {
               ) : null}
 
               {event.state === "announced" ? <YourReply result={result} /> : null}
+              {event.state === "announced" ? <VoiceAccess result={result} /> : null}
 
               {manning ? (
                 <Pane id="manning" icon="people" title="Go or no-go">
@@ -1056,6 +1059,39 @@ function YourReply({ result }: { result: Ready }) {
           <StandInButton id={event.id}>Step back out</StandInButton>
         </div>
       ) : null}
+    </Pane>
+  );
+}
+
+/**
+ * The event's voice room. Whoever is attending with a place, and whoever runs
+ * the event, takes a join code here from an hour before the start.
+ */
+function VoiceAccess({ result }: { result: Ready }) {
+  const { event, mine, runs } = result;
+  if (result.opfor?.mine && !runs) return null;
+  const attending = mine.reply === "attending" && mine.place === "in";
+  if (!attending && !runs) return null;
+  return (
+    <Pane id="voice" icon="radio" title="Voice">
+      {!voiceIsOn() ? (
+        <p>Join codes are not given out on this site yet. The operation commander will send yours before the event.</p>
+      ) : event.voice === "early" ? (
+        <p>
+          The nets for this event are on the fleet&apos;s voice app. Your join code can be taken here from one hour before
+          the start. It is yours alone, so do not pass it on.
+        </p>
+      ) : event.voice === "closed" ? (
+        <p>The event&apos;s planned time has passed, so its voice room is closed.</p>
+      ) : (
+        <>
+          <p>
+            The nets for this event are on the fleet&apos;s voice app. Take your join code, paste it into the app and press
+            Connect. It is yours alone, so do not pass it on.
+          </p>
+          <JoinCodeForm id={event.id} />
+        </>
+      )}
     </Pane>
   );
 }

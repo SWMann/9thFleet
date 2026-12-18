@@ -97,6 +97,17 @@ site posts once when an event is announced: the type, the title, the date and ti
 orders stay behind sign-in. Without it, nothing is posted. If Discord does not answer, the event is
 still announced and whoever announced it is told to tell the fleet themselves.
 
+Three more are optional and belong together: `LIVEKIT_URL`, `LIVEKIT_API_KEY` and
+`LIVEKIT_API_SECRET`, the address and key of the voice service the fleet's voice app connects to.
+The secret can make a join code for any room, so like the webhook it is set in the Vercel project
+and nowhere else, and never under a name that starts with `NEXT_PUBLIC_`. With all three set, a
+member attending an announced event with a place, and whoever runs it, can take a join code on the
+event's page from one hour before the start until its planned end. The database decides who may
+take one and keeps a line for each (`voice_passes`); the site signs the code and shows it once. A
+code opens that event's room only, and stops working an hour after the planned end. Without the
+settings, the page says the operation commander will send the codes, made by hand as in
+`voice/README.md`.
+
 Two things are set in the Supabase dashboard, under Authentication:
 
 1. **Sign In / Providers.** Discord is switched on, with the Discord application's Client ID and

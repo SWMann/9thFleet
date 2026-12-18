@@ -21,6 +21,8 @@ import { announceOnDiscord } from "@/lib/discord";
 import { originOf } from "@/lib/origin";
 import { explainRefusal } from "@/lib/refusals";
 import { createClient } from "@/lib/supabase/server";
+import { voiceKeys } from "@/lib/voice";
+import { joinCode, roomOf } from "@/lib/voice-token";
 
 /**
  * What a member can do to an event. Nothing here decides who may do it. The
@@ -37,6 +39,8 @@ export type OpsResult = {
   link?: { href: string; label: string };
   /** When a save is turned down, what was typed, so the form can show it again. */
   values?: Record<string, string>;
+  /** A join code for the event's voice room, shown once to the member who asked for it. */
+  code?: string;
   /** When the answer was given. A form draws itself afresh for each answer. */
   stamp?: number;
 };
@@ -576,6 +580,38 @@ export async function replyToEvent(_previous: OpsResult, formData: FormData): Pr
   return data?.[0]?.place === "reserve"
     ? { ok: true, message: "Every place is taken, so you are on the reserve list. You move up if a place opens." }
     : { ok: true, message: "You are down as attending." };
+}
+
+/**
+ * Take a join code for an event's voice room. The database decides who may
+ * have one and when, and keeps a line for each code given. The code is signed
+ * here with the voice service's key, and is shown to the member once: it is
+ * not stored anywhere.
+ */
+export async function takeJoinCode(_previous: OpsResult, formData: FormData): Promise<OpsResult> {
+  const session = await signedIn();
+  if (!session) return NOT_CONNECTED;
+  const id = uuid(formData.get("id"));
+  if (!id) return notThisPage(session, "event.voice");
+  const keys = voiceKeys();
+  if (!keys) return { ok: false, message: "Voice access is not set up on this site yet. Ask the operation commander for a join code." };
+
+  const { data, error } = await session.supabase
+    .from("voice_passes")
+    .insert({ event_id: id, member_id: session.id })
+    .select("expires_at")
+    .single();
+  if (error) return failed(session, "event.voice", error, explainRefusal(error, "A join code could not be made. Try again."));
+
+  const roster = await session.supabase.from("roster").select("character_name, rank_name").eq("member_id", session.id).maybeSingle();
+  const name = [roster.data?.rank_name, roster.data?.character_name].filter(Boolean).join(" ") || "A member with no name set";
+  const expiresAt = new Date(data.expires_at as string);
+  return {
+    ok: true,
+    message: `Paste this code into the voice app and press Connect. It is yours alone, and it works until ${expiresAt.toISOString().slice(11, 16)} UTC.`,
+    code: joinCode({ room: roomOf(id), identity: session.id, name, expiresAt }, keys),
+    stamp: Date.now(),
+  };
 }
 
 /**
