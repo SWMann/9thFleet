@@ -2221,11 +2221,10 @@ main {
   background: rgb(9 13 22 / 0.6);
   color: var(--white);
   font-family: var(--font-data);
-  font-size: 0.71875rem;
+  font-size: 0.75rem;
   font-weight: 500;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.02em;
   line-height: 1.5;
-  text-transform: uppercase;
 }
 
 .tag::before {
@@ -2733,8 +2732,7 @@ a.post-title {
   font-family: var(--font-data);
   font-size: 0.75rem;
   font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
   line-height: 1.2;
   white-space: nowrap;
 }
