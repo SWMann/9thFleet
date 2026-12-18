@@ -61,14 +61,20 @@ test("every course has its lessons in order, and what it requires first, for the
      left join public.lessons l on l.qualification_id = q.id
      group by q.code, r.code order by q.code`,
   );
-  // The matrix's specialities are qualifications too, and have no lessons until command writes them.
+  // The matrix's specialities are qualifications too. Each builds on its trade's base course, and has no lessons until command writes them.
   const specialities = await fleet.rows("select code from public.qualifications where speciality_of_role_id is not null");
   assert.equal(specialities.length, 13);
   const speciality = new Set(specialities.map((row) => row.code));
-  assert.deepEqual(courses.filter((course) => speciality.has(course.code) && (course.requires !== null || course.lessons !== 0)), []);
+  assert.deepEqual(courses.filter((course) => speciality.has(course.code) && (!/^base-(gunner|pilot|medic)$/.test(course.requires ?? "") || course.lessons !== 0)), []);
   assert.deepEqual(
     courses.filter((course) => !speciality.has(course.code)).map((course) => [course.code, course.requires, course.lessons]),
     [
+      ["base-engineer", "navy-crew", 5],
+      ["base-gunner", "navy-crew", 5],
+      ["base-helm", "navy-crew", 5],
+      ["base-medic", "navy-crew", 5],
+      ["base-pilot", "navy-crew", 5],
+      ["base-signaller", "net-controller", 5],
       ["commission", "navy-crew", 6],
       ["induction", null, 5],
       ["instructor", "radio-user", 4],

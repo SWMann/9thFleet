@@ -58,7 +58,7 @@ test("a visitor reads the structure: units, positions and what each requires", a
   assert.equal(await count(visitor, "units"), 14);
   assert.equal(await count(visitor, "positions"), 74);
   // Six courses, and the thirteen specialities of the matrix.
-  assert.equal(await count(visitor, "qualifications"), 19);
+  assert.equal(await count(visitor, "qualifications"), 25);
   assert.ok((await count(visitor, "position_qualifications")) > 0);
 });
 
@@ -108,7 +108,7 @@ test("a member sees the serving fleet and its order of battle", async () => {
   assert.deepEqual(seen, [who.admin, who.staff, who.member, who.recruit, who.reserve].sort());
   assert.equal(await count(member, "units"), 14);
   assert.equal(await count(member, "positions"), 74);
-  assert.equal(await count(member, "qualifications"), 19);
+  assert.equal(await count(member, "qualifications"), 25);
   assert.equal(await count(member, "roster"), 5);
   assert.ok((await count(member, "member_roles")) >= 5, "who holds which role is visible inside the fleet");
   assert.equal(await count(member, "assignments", "member_id = $1", [who.admin]), 1, "who holds which position");

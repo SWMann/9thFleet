@@ -32,6 +32,26 @@ export function SiteFooter() {
             {site.name} is a player-run organisation. The official site is{" "}
             <a href={site.officialSite}>robertsspaceindustries.com</a>.
           </p>
+          {/* The fleet's own places elsewhere, each shown once its address is filled in under lib/site.ts. */}
+          {site.rsiOrganisation || site.discordInvite ? (
+            <p>
+              Find the fleet
+              {site.rsiOrganisation ? (
+                <>
+                  {" "}
+                  on <a href={site.rsiOrganisation}>its organisation page</a>
+                </>
+              ) : null}
+              {site.rsiOrganisation && site.discordInvite ? " and" : null}
+              {site.discordInvite ? (
+                <>
+                  {" "}
+                  on <a href={site.discordInvite}>Discord</a>
+                </>
+              ) : null}
+              .
+            </p>
+          ) : null}
           <ul className="foot-links">
             <li>
               <Link href="/">Front page</Link>

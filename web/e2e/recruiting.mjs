@@ -4039,9 +4039,11 @@ try {
     assert.ok((await menuLabels()).includes("Training"), "the menu offers training");
     await page.goto(`${site}/training`);
     await headingIs("Training");
-    await leadIs(/6 courses and 13 specialities\. You hold none yet\./);
-    // Six courses, and the matrix's thirteen specialities listed apart, with no lessons until command writes them.
-    assert.equal(await page.locator(".course:visible").count(), 19);
+    await leadIs(/12 courses and 13 specialities\. You hold none yet\./);
+    // Twelve courses, six of them the base course of a trade, and the matrix's thirteen specialities listed apart, with no lessons until command writes them.
+    assert.equal(await page.locator(".course:visible").count(), 25);
+    assert.equal(await courseCard("Base Gunner").locator(".lesson").count(), 5);
+    assert.match(await courseCard("Turret Gunner").innerText(), /Requires Base Gunner first/);
     assert.match(await courseCard("Torpedo Operator").innerText(), /No lessons yet/i);
     assert.match(await courseCard("General induction").innerText(), /Not started/);
     assert.match(await courseCard("Radio user").innerText(), /Requires General induction first/);

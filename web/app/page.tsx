@@ -1,14 +1,16 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { Crest } from "@/components/Crest";
 import { DaysUntil } from "@/components/DaysUntil";
 import { Icon, type IconName } from "@/components/Icon";
 import { Credit, Picture } from "@/components/Picture";
+import { getFrontFigures, type FrontFigures } from "@/lib/front";
 import { site } from "@/lib/site";
 
 const facts: { icon: IconName; text: string }[] = [
   { icon: "ship", text: `${site.formation}, with the flagship ${site.flagship}` },
   { icon: "calendar", text: "Two fixed two-hour evenings a week, in UK time" },
-  { icon: "chevrons", text: "Rank comes with the post you hold" },
+  { icon: "chevrons", text: "Every post carries a band of ranks, and you rise within it" },
   { icon: "radio", text: "The fleet's own voice app for the radio nets" },
 ];
 
@@ -31,7 +33,8 @@ const character: { icon: IconName; term: string; detail: string }[] = [
   {
     icon: "chevrons",
     term: "Rank you earn",
-    detail: "Rank belongs to the post you hold. You are promoted by earning a post, and you keep it by doing the job.",
+    detail:
+      "Every post carries a band of ranks. You are promoted within the band for doing the job well, and you move up a rung by earning the next post.",
   },
   {
     icon: "timer",
@@ -63,10 +66,35 @@ const route: { icon: IconName; step: string; detail: string }[] = [
 
 const work: { icon: IconName; term: string; detail: string }[] = [
   { icon: "globe", term: "Patrol.", detail: "A ship or a task group holds a sector and reports what it finds." },
-  { icon: "flag", term: "Response.", detail: "We answer piracy reports sent in by other players." },
-  { icon: "target", term: "Strike.", detail: "A planned operation against a declared hostile organisation." },
+  { icon: "flag", term: "Quick reaction.", detail: "We answer piracy reports sent in by other players." },
+  {
+    icon: "target",
+    term: "Strike.",
+    detail: "A planned operation against a declared hostile organisation, once the fleet has grown to a task force.",
+  },
   { icon: "shield", term: "Training.", detail: "Ship drills, gunnery, and launch and recovery, every week." },
 ];
+
+/** The stage and the posts open: the two figures that change as the fleet grows. */
+function Figures({ figures }: { figures: FrontFigures }) {
+  return (
+    <>
+      <div>
+        <dt>Stage of four</dt>
+        <dd>{figures.stage}</dd>
+      </div>
+      <div>
+        <dt>Posts open now</dt>
+        <dd>{figures.postsOpen}</dd>
+      </div>
+    </>
+  );
+}
+
+/** Read from the records when the page is asked for, so nobody has to change them by hand when a stage opens. */
+async function LiveFigures() {
+  return <Figures figures={await getFrontFigures()} />;
+}
 
 export default function FrontPage() {
   return (
@@ -94,14 +122,9 @@ export default function FrontPage() {
         </div>
         <dl className="stats">
           <DaysUntil at={site.recruitmentOpensAt} label="Days to recruitment" />
-          <div>
-            <dt>Stage of four</dt>
-            <dd>{site.stage}</dd>
-          </div>
-          <div>
-            <dt>Posts open now</dt>
-            <dd>{site.postsOpen}</dd>
-          </div>
+          <Suspense fallback={<Figures figures={{ stage: site.stage, postsOpen: site.postsOpen }} />}>
+            <LiveFigures />
+          </Suspense>
           <div>
             <dt>Nights a week</dt>
             <dd>2</dd>
