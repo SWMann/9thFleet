@@ -1207,7 +1207,7 @@ try {
     assert.match(cards, /68\s+Roles/);
     assert.match(cards, /14\s+Units/);
     assert.match(cards, /74\s+Posts/);
-    assert.match(cards, /19\s+Qualifications/);
+    assert.match(cards, /25\s+Qualifications/);
     assert.match(cards, /17\s+Event types/);
     assert.match(cards, /16\s+Situations/);
     assert.match(cards, /169\s+Standing tasks/);
