@@ -11,15 +11,29 @@ export const site = {
   /** The same day for a computer: the start of it, in UTC. */
   recruitmentOpensAt: "2027-02-06T00:00:00Z",
   /**
-   * The stage the fleet is at, and how many posts that stage opens. The order
-   * of battle reads both from the database. The front page is public and
-   * built ahead of time, so it reads them from here: change them when a stage opens.
+   * The stage the fleet is at, and how many posts that stage opens. Every page
+   * reads both from the database. The front page shows these two only until the
+   * database answers, or if it does not.
    */
   stage: 1,
   postsOpen: 11,
   /** Cloud Imperium asks every fan site to link to the official one. */
   officialSite: "https://robertsspaceindustries.com",
+  /**
+   * The fleet's own page on the official site and its Discord invitation. The
+   * front page and the joining page link to each one that is filled in.
+   */
+  rsiOrganisation: "",
+  discordInvite: "",
 } as const;
+
+/**
+ * The address the site is served from, for links in share previews. The
+ * hosting sets it; on a developer's machine it is the local address.
+ */
+export const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : "http://localhost:3000";
 
 /**
  * Search engines stay out until launch. Set SITE_INDEXABLE=1 in the hosting

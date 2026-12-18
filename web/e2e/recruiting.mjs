@@ -1173,7 +1173,7 @@ try {
     assert.match(cards, /68\s+Roles/);
     assert.match(cards, /14\s+Units/);
     assert.match(cards, /74\s+Posts/);
-    assert.match(cards, /19\s+Qualifications/);
+    assert.match(cards, /25\s+Qualifications/);
     assert.match(cards, /17\s+Event types/);
     assert.match(cards, /16\s+Situations/);
     assert.match(cards, /169\s+Standing tasks/);
@@ -4039,9 +4039,11 @@ try {
     assert.ok((await menuLabels()).includes("Training"), "the menu offers training");
     await page.goto(`${site}/training`);
     await headingIs("Training");
-    await leadIs(/6 courses and 13 specialities\. You hold none yet\./);
-    // Six courses, and the matrix's thirteen specialities listed apart, with no lessons until command writes them.
-    assert.equal(await page.locator(".course:visible").count(), 19);
+    await leadIs(/12 courses and 13 specialities\. You hold none yet\./);
+    // Twelve courses, six of them the base course of a trade, and the matrix's thirteen specialities listed apart, with no lessons until command writes them.
+    assert.equal(await page.locator(".course:visible").count(), 25);
+    assert.equal(await courseCard("Base Gunner").locator(".lesson").count(), 5);
+    assert.match(await courseCard("Turret Gunner").innerText(), /Requires Base Gunner first/);
     assert.match(await courseCard("Torpedo Operator").innerText(), /No lessons yet/i);
     assert.match(await courseCard("General induction").innerText(), /Not started/);
     assert.match(await courseCard("Radio user").innerText(), /Requires General induction first/);
@@ -4177,6 +4179,10 @@ try {
     said(/Kit Marlow signed .*Pat Ortega off for the lesson The fleet and its values, of General induction/);
     said(/Kit Marlow withdrew the sign-off of .*Pat Ortega for the lesson Conduct and the chain of command, of General induction/);
     said(/Kit Marlow awarded .*Pat Ortega the General induction qualification/);
+    // The course was long ago by now, and a page of the log is its newest hundred lines, so that line is read from Lee's own.
+    await page.goto(`${site}/admin/logs?show=personnel&who=${(await memberOf(lee)).id}`);
+    await page.locator(".log-line:visible").first().waitFor();
+    lines = (await page.locator(".log-line:visible").allInnerTexts()).map((line) => line.replace(/\s+/g, " "));
     said(/Kit Marlow signed .*Lee Tanaka off for the lesson Nets and callsigns, of Radio user, at Radio course 001/);
     await page.goto(`${site}/admin/logs?show=structure`);
     await page.locator(".log-line:visible").first().waitFor();
