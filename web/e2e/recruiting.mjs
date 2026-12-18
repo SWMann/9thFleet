@@ -200,11 +200,11 @@ try {
     assert.match(gunnery, /19 posts/i);
     const lift = await page.locator(".tile", { has: page.getByRole("link", { name: "Lift" }) }).innerText();
     assert.match(lift, /Opens at stage 3/i);
-    assert.match(await page.locator(".filter-count").innerText(), /17 areas · 5 open now/);
+    assert.match(await page.locator(".filter-count").innerText(), /17 areas · 8 open now/);
 
     await page.getByRole("button", { name: "Flight", exact: true }).click();
     assert.equal(await page.locator(".tile:visible").count(), 2);
-    assert.match(await page.locator(".filter-count").innerText(), /2 areas · none open yet/);
+    assert.match(await page.locator(".filter-count").innerText(), /2 areas · 1 open now/);
     await page.getByRole("button", { name: "All areas" }).click();
     await shot("roles");
   });
@@ -1666,7 +1666,7 @@ try {
     // The posts offered are the posts of the units taking part.
     const key = page.locator("form.picks:visible", { hasText: "Posts that must be filled" });
     await key.getByLabel("Helm").waitFor();
-    assert.equal(await key.getByRole("checkbox").count(), 6);
+    assert.equal(await key.getByRole("checkbox").count(), 8);
     assert.equal(await key.getByLabel("Fleet Commander").count(), 0);
     await key.getByLabel("Helm").check();
     await key.getByRole("button", { name: "Save the posts" }).click();
@@ -1720,9 +1720,9 @@ try {
     await page.locator(".manning:visible").waitFor();
     assert.match(await manningSays(), /Not yet manned 2 more are needed to reach the minimum of 2\. Posts that must be filled are empty: Helm, Range Safety Officer\. Members can still reply\./);
     assert.match(await page.locator(".facts:visible").innerText(), /Taking part\s+Training Ship/i);
-    // Six posts on the training ship and three of the event's own. The Fleet Commander's post is not part of it.
+    // Eight posts on the training ship and three of the event's own. The Fleet Commander's post is not part of it.
     await tab("Roll");
-    assert.match(await page.locator(".tally:visible").innerText(), /Posts\s+9/i);
+    assert.match(await page.locator(".tally:visible").innerText(), /Posts\s+11/i);
     assert.equal(await post("Fleet Commander").count(), 0);
     assert.match(await extraPost("Range Safety Officer").innerText(), /Empty[\s\S]*Must be filled[\s\S]*Role: Lead Gunner/i);
     await shot("operation-manning");
@@ -2543,7 +2543,7 @@ try {
     // A new task starts as the unit's own.
     assert.equal(await giving.getByLabel("The unit", { exact: true }).isChecked(), true);
     const reads = giving.locator(".levels-reads");
-    assert.match(await reads.innerText(), /Read by everyone posted in Training Ship, which is 6 posts\. Above them: Fleet Commander\./);
+    assert.match(await reads.innerText(), /Read by everyone posted in Training Ship, which is 8 posts\. Above them: Fleet Commander\./);
     await giving.getByLabel("Its commander").check();
     assert.match(await reads.innerText(), /Read by Helm, Training Ship alone\. Above them: Fleet Commander\. Everyone else is shown that it is withheld\./);
     await giving.getByRole("button", { name: "Give the task" }).click();
@@ -2676,8 +2676,8 @@ try {
 
     // With nothing added, the whole fleet takes part, and the sums are the fleet's.
     assert.match(await force().locator(".force-sum").innerText(), /No unit is added, so the whole fleet takes part\./);
-    assert.deepEqual(await tally(), { posts: 7, filled: everyone, empty: 7 - everyone });
-    assert.match(await forceNode("UEE 9th Fleet").innerText(), /Fleet\. 7 posts/);
+    assert.deepEqual(await tally(), { posts: 11, filled: everyone, empty: 11 - everyone });
+    assert.match(await forceNode("UEE 9th Fleet").innerText(), /Fleet\. 11 posts/);
     assert.equal(await forceNode("UEE 9th Fleet").getByRole("checkbox").count(), 0, "the fleet itself is not added: it is what none means");
     // A unit that opens at a later stage is drawn, and cannot be added.
     assert.match(await forceNode("UEES Nexus").innerText(), /Ship\. Opens at stage 2/);
@@ -2686,7 +2686,7 @@ try {
 
     // A unit with a picture is drawn with it, and its author is named. One without has the symbol for its kind.
     const ship = forceNode("Training Ship");
-    assert.match(await ship.innerText(), /Ship\. 6 posts, 2 filled/);
+    assert.match(await ship.innerText(), /Ship\. 8 posts, 2 filled/);
     assert.equal(await ship.locator(".force-picture img").count(), 1);
     assert.match(await ship.locator(".force-picture .credit").innerText(), /Picture: Jon-Rellim/i);
     assert.equal(await ship.locator(".force-symbol").count(), 0);
@@ -2700,9 +2700,9 @@ try {
     assert.match(more, /Gunner 2 Empty/);
 
     await ship.getByLabel("Training Ship", { exact: true }).check();
-    assert.deepEqual(await tally(), { posts: 6, filled: 2, empty: 4 });
+    assert.deepEqual(await tally(), { posts: 8, filled: 2, empty: 6 });
     const sum = force().locator(".force-sum");
-    assert.match((await sum.locator(".force-units").innerText()).replace(/\s+/g, " "), /^Training Ship 6 posts, 2 filled$/);
+    assert.match((await sum.locator(".force-units").innerText()).replace(/\s+/g, " "), /^Training Ship 8 posts, 2 filled$/);
     assert.deepEqual(await sum.locator(".force-brings li").allInnerTexts(), ["Four turrets", "A medical bed"]);
     await told(force(), "Not saved yet.");
     await shot("operation-force");
@@ -2713,7 +2713,7 @@ try {
     assert.equal(await carried.isChecked(), true);
     assert.equal(await carried.isDisabled(), true);
     assert.match(await ship.locator(".force-pick").innerText(), /With Task Force Jericho/i);
-    assert.match((await sum.locator(".force-units").innerText()).replace(/\s+/g, " "), /^Task Force Jericho 6 posts, 2 filled$/);
+    assert.match((await sum.locator(".force-units").innerText()).replace(/\s+/g, " "), /^Task Force Jericho 9 posts, 2 filled$/);
     await force().getByLabel("Task Force Jericho", { exact: true }).uncheck();
     assert.equal(await carried.isChecked(), false);
     assert.match(await sum.innerText(), /the whole fleet takes part/);
@@ -2729,7 +2729,7 @@ try {
     // The posts that can be marked as key are now the ship's.
     const key = page.locator("form.picks:visible", { hasText: "Posts that must be filled" });
     await key.getByLabel("Helm").waitFor();
-    assert.equal(await key.getByRole("checkbox").count(), 6);
+    assert.equal(await key.getByRole("checkbox").count(), 8);
   });
 
   console.log("Formatted text");
@@ -4262,7 +4262,7 @@ try {
     assert.match(await card.innerText(), /Pat Ortega/);
     assert.doesNotMatch(await card.innerText(), /Kept at Area18/);
     assert.equal(await card.getByRole("button").count(), 0, "another member's ship has no tools");
-    assert.match((await page.locator("section[aria-labelledby='crew']:visible").innerText()).replace(/\s+/g, " "), /Standard 1 seat Watch bill not set .*Pilot 1 Not written yet \d+ tasks None By appointment/);
+    assert.match((await page.locator("section[aria-labelledby='crew']:visible").innerText()).replace(/\s+/g, " "), /Standard 1 seat Watch bill not set .*Pilot 1 Not written yet \d+ tasks None Qualified/);
     // The models index lists every model by kind, narrowed by role; a model's page has its crew as Volume 1 sets it.
     await page.goto(`${site}/ships/models`);
     await headingIs("The models");
@@ -4891,7 +4891,8 @@ try {
     await context.clearCookies();
     await page.goto(`${site}/roles/medical/lead-medic`);
     await headingIs("Lead Medic");
-    await leadIs("A role in Medical, from stage 2. Until then the Medic carries its work.");
+    // The establishment gives the role a post, so the lead says where it is found.
+    await leadIs("A role in Medical, with 1 post on UEES Nexus.");
     assert.match((await page.locator(".facts:visible").innerText()).replace(/\s+/g, " "), /Sits at Section\s*A rating's role Exists from Stage 2\s*Until then the Medic carries its tasks/i);
     assert.equal(await page.locator("section[aria-labelledby='night']").count(), 0);
     await assert.rejects(fetch(`${supabase.origin}/rest/v1/standing_tasks?select=id`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))));
@@ -4901,7 +4902,11 @@ try {
     await page.waitForURL(`${site}/roles/support/helm`);
     await headingIs("Helm");
     await page.goto(`${site}/roles/ship-security/master-at-arms`);
-    await page.waitForURL(`${site}/roles/security/security-lead`);
+    await page.waitForURL(`${site}/roles/security/lead-security`);
+    await headingIs("Lead Security");
+    // So do the names the establishment replaced.
+    await page.goto(`${site}/roles/security/security-lead`);
+    await page.waitForURL(`${site}/roles/security/lead-security`);
     await page.goto(`${site}/roles/fighters`);
     await page.waitForURL(`${site}/roles/pilot`);
     await headingIs("Pilot");
@@ -4994,7 +4999,7 @@ try {
     await openEditor("Roles");
     const analyst = await openRecord("Analyst");
     assert.equal(await analyst.getByLabel("Exists from stage").inputValue(), "2");
-    assert.equal(await analyst.getByLabel("Until then, held by").locator("option:checked").innerText(), "Task Force Intelligence Officer");
+    assert.equal(await analyst.getByLabel("Until then, held by").locator("option:checked").innerText(), "Task Force Intelligence Officer (duty)");
     await openEditor("Qualifications");
     assert.equal(await (await openRecord("Torpedo Operator")).getByLabel("A speciality of").locator("option:checked").innerText(), "Gunner");
 
