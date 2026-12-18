@@ -167,17 +167,17 @@ try {
     assert.match(tally, /Lt\. Commander/);
     // The top of the ladder opens with the fleet's stage.
     const commander = page.locator(".rank", { has: page.getByRole("heading", { name: "Commander", exact: true }) });
-    assert.match(await commander.innerText(), /Opens at stage 4/);
+    assert.match(await commander.innerText(), /Opens at stage 2/);
     assert.doesNotMatch(await page.locator(".rank", { hasText: "Lt. Commander" }).innerText(), /Opens at stage/);
     await shot("ranks");
   });
   await check("the ranks page shows each service's own names, and when a closed service opens", async () => {
     await page.getByRole("button", { name: "Army" }).click();
     await page.getByRole("heading", { name: "Private", exact: true }).waitFor();
-    assert.match(await page.locator(".ladder-note").innerText(), /Opens at stage 4/);
+    assert.match(await page.locator(".ladder-note").innerText(), /Opens at stage 3/);
     await page.getByRole("button", { name: "Marines" }).click();
     await page.getByRole("heading", { name: "Trooper", exact: true }).waitFor();
-    assert.match(await page.locator(".ladder-note").innerText(), /Opens at stage 5/);
+    assert.match(await page.locator(".ladder-note").innerText(), /Opens at stage 4/);
   });
 
   console.log("Roles");
@@ -197,9 +197,9 @@ try {
     assert.equal(await page.locator(".tile").count(), 17);
     const gunnery = await page.locator(".tile", { has: page.getByRole("link", { name: "Gunnery" }) }).innerText();
     assert.match(gunnery, /Open now/i);
-    assert.match(gunnery, /17 posts/i);
+    assert.match(gunnery, /19 posts/i);
     const lift = await page.locator(".tile", { has: page.getByRole("link", { name: "Lift" }) }).innerText();
-    assert.match(lift, /Opens at stage 4/i);
+    assert.match(lift, /Opens at stage 3/i);
     assert.match(await page.locator(".filter-count").innerText(), /17 areas · 5 open now/);
 
     await page.getByRole("button", { name: "Flight", exact: true }).click();
@@ -243,7 +243,7 @@ try {
     assert.match(nexus, /Opens at stage 2/i);
     assert.match(nexus, /UEE 9th Fleet › Task Force Jericho › UEES Nexus › Gunnery/);
     // The posts keep the names of their stations, under the one role.
-    assert.match(nexus, /7 Turret Gunner, 2 Remote Weapons Operator/);
+    assert.match(nexus, /7 Gunner \(Turret\), 2 Gunner \(Remote\)/);
     assert.match(nexus, /E2 to E4\s*Starman to Jr\. Petty Officer/);
     assert.match(nexus, /Stage 2 to 3/);
     assert.match(await places.nth(0).innerText(), /Open now[\s\S]*4 posts/i);
@@ -269,7 +269,7 @@ try {
     // A pilot of the first flight is a Fighter Pilot, who can become a Flight Leader.
     await page.goto(`${site}/roles/pilot/pilot`);
     await headingIs("Pilot");
-    assert.match(await page.locator(".facts:visible").innerText(), /A Flight\s*3 posts[\s\S]*Leads to\s+Flight Leader/i);
+    assert.match(await page.locator(".facts:visible").innerText(), /A Flight\s*4 posts[\s\S]*Leads to\s+Flight Leader/i);
   });
   await check("a duty is shown as a duty, with no rank", async () => {
     await page.goto(`${site}/roles/staff/recruiter`);
@@ -288,7 +288,7 @@ try {
   await check("an area that opens later says so, and an unknown area or role is not found", async () => {
     await page.goto(`${site}/roles/boarding`);
     await headingIs("Boarding");
-    await page.getByText("It opens at stage 6").waitFor();
+    await page.getByText("It opens at stage 4").waitFor();
     await page.goto(`${site}/roles/nothing-here`);
     await leadIs(/That page does not exist\./);
     await page.goto(`${site}/roles/gunnery/nothing-here`);
@@ -725,8 +725,8 @@ try {
     // A recruit holds no post, so they attend as a spare hand.
     await tab("Roll");
     await page.locator(".names li", { hasText: "Kit Marlow" }).waitFor();
-    // Nobody holds the training ship's six entry posts yet, so each is known to be empty.
-    assert.equal(await page.getByRole("button", { name: "Stand in" }).count(), 6);
+    // Nobody holds the nine entry posts open at launch yet, so each is known to be empty.
+    assert.equal(await page.getByRole("button", { name: "Stand in" }).count(), 9);
 
     await signInAs(jo);
     await openPatrol();
@@ -872,11 +872,11 @@ try {
     await signInAs(kit);
     await page.getByRole("link", { name: "Fleet admin" }).click();
     await headingIs("Fleet admin");
-    await leadIs(/Stage 1: Cadre\. 3 active, 1 of \d+ open posts filled\./);
+    await leadIs(/Stage 1: Launch\. 3 active, 1 of \d+ open posts filled\./);
     assert.deepEqual(await adminTabs(), ["Overview", "People", "Recruiting"]);
 
     assert.match(await stat("Active strength"), /^3 /);
-    assert.match(await stat("Posts filled"), /^1 of \d+ \d+ vacant, 6 of them entry posts/);
+    assert.match(await stat("Posts filled"), /^1 of \d+ \d+ vacant, 9 of them entry posts/);
     assert.equal(await stat("Applications open"), "1 1 to read, 0 at interview");
     assert.match(await stat("Recruitment"), /^Open/);
     // Operations and attendance are for command.
@@ -890,12 +890,12 @@ try {
 
     const meter = page.getByRole("meter");
     assert.equal(await meter.getAttribute("aria-valuenow"), "3");
-    assert.equal(await meter.getAttribute("aria-valuemax"), "8");
-    assert.match(await chart("Towards stage 2: Ship's company").innerText(), /3\s+of the 8 active that stage 2 needs/);
+    assert.equal(await meter.getAttribute("aria-valuemax"), "17");
+    assert.match(await chart("Towards stage 2: Flagship and air group").innerText(), /3\s+of the 17 active that stage 2 needs/);
     assert.equal(await bar("Everyone on the books", "Recruit"), "2");
     assert.equal(await bar("Everyone on the books", "Applicant"), "2");
-    assert.deepEqual(await cells(record("Cadre")), ["1", "1 to 7", "The fleet is here"]);
-    assert.deepEqual(await cells(record("Ship's company")), ["2", "8 to 15", "5 more active"]);
+    assert.deepEqual(await cells(record("Launch")), ["1", "1 to 16", "The fleet is here"]);
+    assert.deepEqual(await cells(record("Flagship and air group")), ["2", "17 to 60", "14 more active"]);
     assert.match(await chart("By unit").innerText(), /1 of \d+/);
     await shot("admin-overview");
   });
@@ -959,7 +959,7 @@ try {
     await signInAs(jo);
     assert.ok((await menuLabels()).includes("Fleet admin"), "the menu does not offer the admin pages");
     await page.goto(`${site}/admin`);
-    await leadIs(/Stage 1: Cadre\. 3 active/);
+    await leadIs(/Stage 1: Launch\. 3 active/);
     assert.deepEqual(await adminTabs(), ["Overview", "People", "Recruiting", "Operations", "Piracy reports", "Syllabus", "Ships", "Returns"]);
     assert.equal(await stat("Events in 30 days"), "1 0 coming up");
     assert.match(await stat("Average turnout"), /^67% /);
@@ -1022,7 +1022,7 @@ try {
     );
     await signInAs(founder);
     await page.goto(`${site}/admin`);
-    await leadIs(/Stage 1: Cadre/);
+    await leadIs(/Stage 1: Launch/);
     assert.deepEqual(await adminTabs(), ["Overview", "People", "Recruiting", "Operations", "Piracy reports", "Syllabus", "Ships", "Returns", "Structure", "Logs"]);
     await adminTab("Logs").click();
     await headingIs("Logs");
@@ -1172,7 +1172,7 @@ try {
     assert.match(cards, /17\s+Areas/);
     assert.match(cards, /68\s+Roles/);
     assert.match(cards, /14\s+Units/);
-    assert.match(cards, /52\s+Posts/);
+    assert.match(cards, /74\s+Posts/);
     assert.match(cards, /19\s+Qualifications/);
     assert.match(cards, /17\s+Event types/);
     assert.match(cards, /16\s+Situations/);
@@ -1286,7 +1286,7 @@ try {
     await told(role, "Added.");
 
     await openEditor("Posts");
-    assert.equal(await page.locator("details.record:visible:not(.record-new)").count(), 52);
+    assert.equal(await page.locator("details.record:visible:not(.record-new)").count(), 74);
     // A primary post needs its grades.
     const post = await addRecord(async (form) => {
       await form.getByLabel("Title").fill("Sensors Operator 1");

@@ -22,10 +22,12 @@ export type RankTable =
   | { state: "ready"; stage: number; openServices: Service[]; grades: Grade[] };
 
 /**
- * No rank is held above the largest formation that is open, so the top of the
- * ladder opens one grade at a time. Everything up to O4 is open from stage 1.
+ * No rank is held above what the largest command open at a stage justifies.
+ * Everything up to O4 is open from stage 1. A fully crewed capital ship, at
+ * stage 2, justifies O5; a task force's groups and wings, at stage 3, O6; and
+ * the flag ranks wait for stage 4.
  */
-const OPENS_AT_STAGE: Record<string, number> = { O5: 4, O6: 5, O7: 6, O8: 7, O9: 8, O10: 9 };
+const OPENS_AT_STAGE: Record<string, number> = { O5: 2, O6: 3, O7: 4, O8: 4, O9: 4, O10: 4 };
 
 /**
  * The grades, their rank names and the fleet's stage. Anyone may read these,

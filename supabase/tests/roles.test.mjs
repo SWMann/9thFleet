@@ -22,7 +22,7 @@ let made = 0;
 const crewMember = async (name) => {
   made += 1;
   const id = await fleet.person(String(100 + made), name);
-  await fleet.qualify(id, "radio-user", "navy-crew");
+  await fleet.qualify(id, "radio-user", "navy-crew", "turret-gunner");
   return id;
 };
 
@@ -44,7 +44,7 @@ test("every position has a role, and the first roles are the Fleet Commander's",
             (select count(*)::int from public.positions) as positions,
             (select count(*)::int from public.positions where role_id is null) as without`,
   );
-  assert.deepEqual(counts, { areas: 17, roles: 68, positions: 52, without: 0 });
+  assert.deepEqual(counts, { areas: 17, roles: 68, positions: 74, without: 0 });
 
   const titles = (slug) =>
     fleet
@@ -57,11 +57,14 @@ test("every position has a role, and the first roles are the Fleet Commander's",
   // One Gunner role covers a small ship's gunners, the turret gunners and the remote weapons operators.
   assert.deepEqual(await titles("gunner"), [
     { title: "Gunner", posts: 7 },
-    { title: "Remote Weapons Operator", posts: 2 },
-    { title: "Turret Gunner", posts: 7 },
+    { title: "Gunner (Remote)", posts: 2 },
+    { title: "Gunner (Turret)", posts: 7 },
   ]);
-  // A pilot of A Flight is a Fighter Pilot, by title too.
-  assert.deepEqual(await titles("pilot"), [{ title: "Fighter Pilot", posts: 3 }]);
+  // A pilot of A Flight says what they fly in their title, once the flight has more than one.
+  assert.deepEqual(await titles("pilot"), [
+    { title: "Pilot", posts: 1 },
+    { title: "Pilot (Fighter)", posts: 3 },
+  ]);
   // Engineer and Lead Engineer stay apart.
   assert.deepEqual(await titles("engineer"), [{ title: "Engineer", posts: 4 }]);
   assert.deepEqual(await titles("lead-engineer"), [{ title: "Lead Engineer", posts: 1 }]);
@@ -71,7 +74,7 @@ test("every position has a role, and the first roles are the Fleet Commander's",
   );
   assert.deepEqual(kinds, [], "a position has a role of the other kind");
   const duties = await fleet.one("select count(*)::int as roles from public.fleet_roles where kind = 'duty'");
-  assert.equal(duties.roles, 15, "each staff duty is a role of its own, and the matrix adds four");
+  assert.equal(duties.roles, 16, "each staff duty is a role of its own, the matrix adds four, and task force intelligence is a duty at stage 3");
 });
 
 test("a role says where it leads, so progression can be read", async () => {
@@ -79,7 +82,7 @@ test("a role says where it leads, so progression can be read", async () => {
     `select r.slug, n.slug as next from public.fleet_roles r join public.fleet_roles n on n.id = r.next_role_id order by r.slug`,
   );
   assert.deepEqual(steps, [
-    { slug: "deck-crew", next: "deck-chief" },
+    { slug: "deck-crew", next: "lead-deck-crew" },
     { slug: "engineer", next: "lead-engineer" },
     { slug: "gunner", next: "lead-gunner" },
     { slug: "lead-engineer", next: "chief-engineer" },
@@ -102,7 +105,7 @@ test("a role says where it leads, so progression can be read", async () => {
   await admin.query("update public.fleet_roles set next_role_id = $1 where slug = 'deck-crew'", [made.id]);
   await admin.query("delete from public.fleet_roles where id = $1", [made.id]);
   assert.equal((await fleet.one("select next_role_id from public.fleet_roles where slug = 'deck-crew'")).next_role_id, null);
-  await admin.query("update public.fleet_roles set next_role_id = $1 where slug = 'deck-crew'", [await fleet.roleId("deck-chief")]);
+  await admin.query("update public.fleet_roles set next_role_id = $1 where slug = 'deck-crew'", [await fleet.roleId("lead-deck-crew")]);
 });
 
 test("anyone reads the areas and roles, and only an admin changes them", async () => {
@@ -181,7 +184,7 @@ test("a position's kind is its role's kind", async () => {
 test("an appointment checks what the role needs, and what the position needs on top", async () => {
   const admin = fleet.as(who.admin);
   const gunner = await crewMember("Gunner One");
-  const post = await fleet.positionId("Gunnery", "Turret Gunner 1");
+  const post = await fleet.positionId("Gunnery", "Gunner (Turret) 1");
 
   // What a position needs of its own still counts: the Signaller's Net controller stays on the position.
   const signaller = await fleet.positionId("Bridge", "Signaller");
@@ -214,11 +217,11 @@ test("an appointment checks what the role needs, and what the position needs on 
   // What the position needs on top still counts: an entry position needs the recruit route.
   const raw = await fleet.person("150", "Untrained");
   await fleet.qualify(raw, "turret-drill");
-  await assert.rejects(appoint(who.command, raw, await fleet.positionId("Gunnery", "Turret Gunner 2")), /needs the (Navy crew|Radio user) qualification/);
+  await assert.rejects(appoint(who.command, raw, await fleet.positionId("Gunnery", "Gunner (Turret) 2")), /needs the (Navy crew|Radio user) qualification/);
 
   await admin.query("delete from public.fleet_role_qualifications where qualification_id = $1", [drill.id]);
   const second = await crewMember("Gunner Two");
-  await appoint(who.command, second, await fleet.positionId("Gunnery", "Turret Gunner 3"));
+  await appoint(who.command, second, await fleet.positionId("Gunnery", "Gunner (Turret) 3"));
 });
 
 test("an admin renames a rank and says what a grade usually does, and nothing more", async () => {

@@ -131,8 +131,8 @@ async function Overview() {
           <Panel title="Everyone on the books" note={`${force.serving} serving, counting the reserve.`}>
             <Bars caption="People by status" head={["Status", "People"]} rows={byStatus(fleet)} empty="Nobody is on the books yet." />
           </Panel>
-          <Panel title="The nine stages" wide>
-            <Scroll label="The nine stages">
+          <Panel title="The four stages" wide>
+            <Scroll label="The four stages">
               <table className="data">
                 <thead>
                   <tr>

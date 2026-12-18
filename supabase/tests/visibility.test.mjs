@@ -56,7 +56,7 @@ test("a visitor reads the settings, grades and ranks", async () => {
 test("a visitor reads the structure: units, positions and what each requires", async () => {
   const visitor = fleet.visitor();
   assert.equal(await count(visitor, "units"), 14);
-  assert.equal(await count(visitor, "positions"), 52);
+  assert.equal(await count(visitor, "positions"), 74);
   // Six courses, and the thirteen specialities of the matrix.
   assert.equal(await count(visitor, "qualifications"), 19);
   assert.ok((await count(visitor, "position_qualifications")) > 0);
@@ -99,7 +99,7 @@ test("an applicant sees themselves and their own application, and no more", asyn
   }
   // The structure is public, so an applicant reads it like anyone else. It shows no holders.
   assert.equal(await count(applicant, "units"), 14);
-  assert.equal(await count(applicant, "positions"), 52);
+  assert.equal(await count(applicant, "positions"), 74);
 });
 
 test("a member sees the serving fleet and its order of battle", async () => {
@@ -107,7 +107,7 @@ test("a member sees the serving fleet and its order of battle", async () => {
   const seen = (await member.rows("select id from public.members")).map((row) => row.id).sort();
   assert.deepEqual(seen, [who.admin, who.staff, who.member, who.recruit, who.reserve].sort());
   assert.equal(await count(member, "units"), 14);
-  assert.equal(await count(member, "positions"), 52);
+  assert.equal(await count(member, "positions"), 74);
   assert.equal(await count(member, "qualifications"), 19);
   assert.equal(await count(member, "roster"), 5);
   assert.ok((await count(member, "member_roles")) >= 5, "who holds which role is visible inside the fleet");

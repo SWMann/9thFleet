@@ -2,6 +2,8 @@
 
 This volume sets out who commands whom in the UEE 9th Fleet, how posts are filled, and how orders are given. It builds on the posts defined in Volume 1.
 
+> **The stages in this volume.** This volume was written against a roadmap of nine stages. The fleet now opens in four: stage 1 to 16 members, stage 2 to 60, stage 3 to 250 and stage 4 to 1,500. The volume is being revised to match. Until it is, the order of battle and the roles pages give the stage at which each post opens, and they are right where this volume differs.
+
 ## Principles of command
 
 Six rules govern command in the fleet. Every other section applies them.

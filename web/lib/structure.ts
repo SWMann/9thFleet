@@ -70,8 +70,8 @@ export type Sheet = {
   taken?: string;
 };
 
-const stage = (key: string, label: string, hint?: string): FieldSpec => ({ key, label, kind: "number", min: 1, max: 9, required: true, hint });
-const order: FieldSpec = { key: "sort_order", label: "Place in the list", kind: "number", min: 0, max: 9999, required: true, initial: "0", hint: "Lower comes first." };
+const stage = (key: string, label: string, hint?: string): FieldSpec => ({ key, label, kind: "number", min: 1, max: 4, required: true, hint });
+const order: FieldSpec = { key: "sort_order", label: "Place in the list", kind: "number", min: 0, max: 4999, required: true, initial: "0", hint: "Lower comes first." };
 
 /** The two fields that let a type of event give one section of its orders its own name and guidance. */
 const section = (key: string, number: number, name: string, holds: string): FieldSpec[] => [
@@ -146,7 +146,7 @@ export const sheets: Sheet[] = [
         hint: "One of the pictures the site already has.",
       },
       { key: "about", label: "About", kind: "long", rich: true, max: 600, rows: 3, hint: "One or two sentences on what the area is." },
-      { key: "planned_stage", label: "Planned for stage", kind: "number", min: 1, max: 9, hint: "For an area with no posts yet: the stage it opens at." },
+      { key: "planned_stage", label: "Planned for stage", kind: "number", min: 1, max: 4, hint: "For an area with no posts yet: the stage it opens at." },
       { key: "planned_size", label: "Planned size", kind: "text", max: 60, hint: "For an area with no posts yet: \"12 posts\", or the service that mans it." },
       reading("Sections of the manual for this area, one to a line, as volume/section: organisation/navy-squadron."),
       order,
@@ -197,7 +197,7 @@ export const sheets: Sheet[] = [
         label: "Exists from stage",
         kind: "number",
         min: 1,
-        max: 9,
+        max: 4,
         required: true,
         initial: "1",
         hint: "The stage the role first appears. Before it, the role below carries its tasks.",
@@ -298,7 +298,7 @@ export const sheets: Sheet[] = [
         label: "Told apart from stage",
         kind: "number",
         min: 1,
-        max: 9,
+        max: 4,
         hint: "For a speciality: the stage its tasks become its own. Until then they are the role's.",
       },
     ],
@@ -323,7 +323,7 @@ export const sheets: Sheet[] = [
         label: "Opens at stage",
         kind: "number",
         min: 1,
-        max: 9,
+        max: 4,
         required: true,
         initial: "1",
         hint: "The stage the type first runs. Every task of its own takes this stage. It does not stop anyone drafting one sooner.",
@@ -408,7 +408,7 @@ export const sheets: Sheet[] = [
         label: "Needed from stage",
         kind: "number",
         min: 1,
-        max: 9,
+        max: 4,
         hint: "The first stage the task exists. Leave it empty for a type's task, which takes its type's stage.",
       },
       {

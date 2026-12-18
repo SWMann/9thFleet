@@ -308,7 +308,7 @@ export const getRoles = cache(async (): Promise<Roles> => {
     const ceilings = places.map((place) => place.band?.to).filter((grade): grade is string => Boolean(grade));
     const next = row.next_role_id ? roleById.get(row.next_role_id) : undefined;
     const carrier = row.fallback_role_id ? roleById.get(row.fallback_role_id) : undefined;
-    const opensAtStage = places.length > 0 ? Math.min(...places.map((place) => place.opensAtStage)) : 9;
+    const opensAtStage = places.length > 0 ? Math.min(...places.map((place) => place.opensAtStage)) : 4;
 
     return {
       slug: row.slug,
@@ -352,7 +352,7 @@ export const getRoles = cache(async (): Promise<Roles> => {
     areas: areaRows.map((area): AreaWithRoles => {
       const mine = built.filter((role) => role.area === area.slug);
       const withPosts = mine.filter((role) => role.posts > 0);
-      const opensAtStage = withPosts.length > 0 ? Math.min(...withPosts.map((role) => role.opensAtStage)) : (area.planned_stage ?? 9);
+      const opensAtStage = withPosts.length > 0 ? Math.min(...withPosts.map((role) => role.opensAtStage)) : (area.planned_stage ?? 4);
       return {
         slug: area.slug,
         name: area.name,

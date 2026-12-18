@@ -166,7 +166,7 @@ test("there are 18 grades and each has a rank in all three services", async () =
   ]);
 });
 
-test("the flagship has the 25 positions of the crew template", async () => {
+test("the flagship has the 40 posts of the establishment", async () => {
   const row = await fleet.one(
     `select count(*)::int as posts, count(*) filter (where p.is_entry)::int as entry
      from public.positions p
@@ -174,10 +174,10 @@ test("the flagship has the 25 positions of the crew template", async () => {
      join public.units ship on ship.id = department.parent_id
      where ship.name = 'UEES Nexus' and p.kind = 'primary'`,
   );
-  assert.deepEqual(row, { posts: 25, entry: 12 });
+  assert.deepEqual(row, { posts: 40, entry: 17 });
 });
 
-test("stage 1 opens the Fleet Commander, six crew positions and two duties", async () => {
+test("stage 1 opens the command pair, an operator for every seat needed to sail, and two duties", async () => {
   const open = await fleet.rows(
     `select u.name || ': ' || p.title as line from public.positions p
      join public.units u on u.id = p.unit_id
@@ -186,7 +186,9 @@ test("stage 1 opens the Fleet Commander, six crew positions and two duties", asy
   assert.deepEqual(
     open.map((row) => row.line),
     [
+      "A Flight: Pilot 1",
       "Fleet Command: Fleet Commander",
+      "Fleet Command: Fleet Executive Officer",
       "Fleet Staff: Instructor",
       "Fleet Staff: Recruiter",
       "Training Ship: Engineer",
@@ -195,6 +197,8 @@ test("stage 1 opens the Fleet Commander, six crew positions and two duties", asy
       "Training Ship: Gunner 3",
       "Training Ship: Gunner 4",
       "Training Ship: Helm",
+      "Training Ship: Medic",
+      "Training Ship: Signaller",
     ],
   );
 });
