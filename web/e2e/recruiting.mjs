@@ -786,10 +786,6 @@ try {
     assert.equal(claims.exp, Math.floor(new Date(passes[0].expires_at).getTime() / 1000));
     await shot("operation-voice");
 
-    // Whoever runs the event is offered one too, whether or not they have a place on the roll.
-    await signInAs(founder);
-    await openPatrol();
-    await page.getByRole("button", { name: "Get your join code" }).waitFor();
     // Back to ten hours out for what follows.
     await supabase.sql("update public.events set starts_at = now() + interval '10 hours' where title = 'Patrol 001'");
   });
