@@ -1,10 +1,16 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
-import "@fontsource/titillium-web/latin-300.css";
-import "@fontsource/titillium-web/latin-400.css";
-import "@fontsource/titillium-web/latin-600.css";
-import "@fontsource/titillium-web/latin-700.css";
+import "@fontsource/barlow-semi-condensed/latin-500.css";
+import "@fontsource/barlow-semi-condensed/latin-600.css";
+import "@fontsource/barlow-semi-condensed/latin-700.css";
+import "@fontsource/ibm-plex-sans/latin-400.css";
+import "@fontsource/ibm-plex-sans/latin-400-italic.css";
+import "@fontsource/ibm-plex-sans/latin-500.css";
+import "@fontsource/ibm-plex-sans/latin-600.css";
+import "@fontsource/ibm-plex-mono/latin-400.css";
+import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./globals.css";
+import { DocStrip } from "@/components/DocStrip";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { VisitBeacon } from "@/components/VisitBeacon";
@@ -24,6 +30,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Skip to the content
         </a>
         <SiteHeader />
+        <Suspense fallback={null}>
+          <DocStrip />
+        </Suspense>
         <main id="content">{children}</main>
         <SiteFooter />
         <Suspense fallback={null}>
