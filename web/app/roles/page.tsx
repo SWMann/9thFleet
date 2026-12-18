@@ -62,25 +62,27 @@ async function Areas() {
       <AreaFilter groups={groups}>
         {areas.map((area) => (
           <article className={area.open ? "tile" : "tile tile-later"} data-domain={area.domain} key={area.slug}>
-            <Picture name={area.picture} sizes="(max-width: 820px) 100vw, (max-width: 1240px) 50vw, 33vw" credit="bottom-right" />
-            <div className="tile-shade" aria-hidden="true" />
-            <p className="tile-top">
-              {area.open ? (
-                <span className="chip chip-on">Open now</span>
-              ) : (
-                <span className="chip">Opens at stage {area.opensAtStage}</span>
-              )}
-              <span className="chip">{sizeOf(area)}</span>
-            </p>
+            <div className="tile-pic">
+              <Picture name={area.picture} sizes="(max-width: 820px) 100vw, (max-width: 1240px) 50vw, 33vw" credit="bottom-right" />
+              <div className="tile-shade" aria-hidden="true" />
+              <p className="tile-top">
+                {area.open ? (
+                  <span className="chip chip-on">Open now</span>
+                ) : (
+                  <span className="chip">Opens at stage {area.opensAtStage}</span>
+                )}
+                <span className="chip">{sizeOf(area)}</span>
+              </p>
+            </div>
             <div className="tile-band">
               <p className="tile-domain">{domains.find((domain) => domain.key === area.domain)?.label}</p>
               <h2>
                 <Link href={`/roles/${area.slug}`}>{area.name}</Link>
               </h2>
+              <p className="tile-foot">
+                <RichLine text={area.about} />
+              </p>
             </div>
-            <p className="tile-foot">
-              <RichLine text={area.about} />
-            </p>
           </article>
         ))}
       </AreaFilter>

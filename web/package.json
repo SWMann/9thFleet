@@ -13,7 +13,9 @@
   },
   "dependencies": {
     "@floating-ui/dom": "^1.8.0",
-    "@fontsource/titillium-web": "^5.3.0",
+    "@fontsource/barlow-semi-condensed": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
     "@react-pdf/renderer": "^4.9.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.117.3",
