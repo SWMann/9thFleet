@@ -2,11 +2,11 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { connection } from "next/server";
 import { cache } from "react";
-import { postsOpenAt, type PostRow, type UnitRow } from "@/lib/front-count";
+import { chartAt, postsOpenAt, type ChartUnit, type ChartUnitRow, type PostRow } from "@/lib/front-count";
 import { site } from "@/lib/site";
 import { supabaseEnv } from "@/lib/supabase/env";
 
-export type FrontFigures = { stage: number; postsOpen: number };
+export type FrontFigures = { stage: number; postsOpen: number; chart?: ChartUnit[] };
 
 /**
  * The two figures on the front page that change as the fleet grows, read from
@@ -22,10 +22,12 @@ export const getFrontFigures = cache(async (): Promise<FrontFigures> => {
   });
   const [settings, units, posts] = await Promise.all([
     supabase.from("fleet_settings").select("current_stage").maybeSingle(),
-    supabase.from("units").select("id, parent_id, opens_at_stage"),
+    supabase.from("units").select("id, parent_id, opens_at_stage, name, kind").order("sort_order").order("name"),
     supabase.from("positions").select("unit_id, kind, opens_at_stage"),
   ]);
   if (settings.error || units.error || posts.error || !settings.data) return written;
   const stage = settings.data.current_stage as number;
-  return { stage, postsOpen: postsOpenAt(stage, (units.data ?? []) as UnitRow[], (posts.data ?? []) as PostRow[]) };
+  const unitRows = (units.data ?? []) as ChartUnitRow[];
+  const postRows = (posts.data ?? []) as PostRow[];
+  return { stage, postsOpen: postsOpenAt(stage, unitRows, postRows), chart: chartAt(stage, unitRows, postRows) };
 });

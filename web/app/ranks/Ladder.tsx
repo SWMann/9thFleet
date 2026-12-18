@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Insignia } from "@/components/Insignia";
 import type { Service } from "@/lib/member";
 import type { Band, Grade } from "@/lib/ranks";
 
@@ -60,8 +61,9 @@ export function Ladder({ grades, stage, openServices }: { grades: Grade[]; stage
                 const open = serviceOpen && grade.opensAtStage <= stage;
                 return (
                   <li className={open ? "rank" : "rank rank-later"} key={grade.code}>
-                    <span className="rank-code" aria-hidden="true">
-                      {grade.code}
+                    <span className="rank-mark" aria-hidden="true">
+                      <Insignia code={grade.code} service={service.key} />
+                      <span className="rank-code">{grade.code}</span>
                     </span>
                     <div>
                       <h4>{grade.names[service.key]}</h4>

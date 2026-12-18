@@ -18,7 +18,7 @@ const LEAF_TURNS = [16, 30, 44, 58, 72, 86];
 export function Roundel({ size = 36, muted = false, className }: { size?: number; muted?: boolean; className?: string }) {
   return (
     <svg className={className} viewBox="0 0 200 200" width={size} height={size} aria-hidden="true" focusable="false">
-      <circle cx="100" cy="100" r="93" fill="#0b111d" stroke={muted ? "#8d949f" : "#c8a45a"} strokeWidth={muted ? 6 : 7} />
+      <circle cx="100" cy="100" r="93" fill="#0b111d" stroke={muted ? "#8d949f" : "#a98a52"} strokeWidth={muted ? 6 : 7} />
       <path d={IX_MARK} fill={muted ? "#b6bfcd" : "#f6f3ea"} />
     </svg>
   );
@@ -26,8 +26,8 @@ export function Roundel({ size = 36, muted = false, className }: { size?: number
 
 function Branch() {
   return (
-    <g fill="#c8a45a">
-      <path d="M106 194A75 75 0 0 1 46.1 107" fill="none" stroke="#c8a45a" strokeWidth="1.4" />
+    <g fill="#a98a52">
+      <path d="M106 194A75 75 0 0 1 46.1 107" fill="none" stroke="#a98a52" strokeWidth="1.4" />
       {LEAF_TURNS.map((turn) => (
         <g key={turn} transform={`rotate(${turn} 120 120)`}>
           <path d={LEAF} transform="translate(120 195) rotate(26)" />
@@ -50,13 +50,13 @@ export function Crest({ className }: { className?: string }) {
       role="img"
       aria-label="The fleet crest: the numeral nine under nine stars, inside a laurel wreath and a gold ring"
     >
-      <circle cx="120" cy="120" r="118" fill="#07112a" stroke="#c8a45a" strokeWidth="2.5" />
-      <circle cx="120" cy="120" r="113" fill="none" stroke="#c8a45a" strokeWidth=".8" />
-      <circle cx="120" cy="120" r="93" fill="#0d2148" stroke="#c8a45a" strokeWidth="1.6" />
-      <circle cx="120" cy="120" r="89" fill="none" stroke="#c8a45a" strokeOpacity=".55" strokeWidth=".8" />
+      <circle cx="120" cy="120" r="118" fill="#07112a" stroke="#a98a52" strokeWidth="2.5" />
+      <circle cx="120" cy="120" r="113" fill="none" stroke="#a98a52" strokeWidth=".8" />
+      <circle cx="120" cy="120" r="93" fill="#0d2148" stroke="#a98a52" strokeWidth="1.6" />
+      <circle cx="120" cy="120" r="89" fill="none" stroke="#a98a52" strokeOpacity=".55" strokeWidth=".8" />
       <path d={RING_TOP} fill="#f0dfb4" />
       <path d={RING_BOTTOM} fill="#f0dfb4" />
-      <g fill="#c8a45a">
+      <g fill="#a98a52">
         {STARS.map(([x, y]) => (
           <path key={`${x} ${y}`} d={STAR} transform={`translate(${x} ${y})`} />
         ))}
