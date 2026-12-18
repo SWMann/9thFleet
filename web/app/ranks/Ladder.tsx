@@ -6,8 +6,8 @@ import type { Band, Grade } from "@/lib/ranks";
 
 const services: { key: Service; name: string; about: string; opensAtStage: number }[] = [
   { key: "navy", name: "Navy", about: "The lead service: ships, turrets, engineering and flight.", opensAtStage: 1 },
-  { key: "army", name: "Army", about: "The ground force.", opensAtStage: 4 },
-  { key: "marines", name: "Marines", about: "Boarding and ship security.", opensAtStage: 5 },
+  { key: "army", name: "Army", about: "The ground force.", opensAtStage: 3 },
+  { key: "marines", name: "Marines", about: "Boarding and ship security.", opensAtStage: 4 },
 ];
 
 // Leaders among the enlisted grades are enlisted too, so the two are shown as one band.

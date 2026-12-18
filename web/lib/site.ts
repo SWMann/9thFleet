@@ -16,7 +16,7 @@ export const site = {
    * built ahead of time, so it reads them from here: change them when a stage opens.
    */
   stage: 1,
-  postsOpen: 7,
+  postsOpen: 11,
   /** Cloud Imperium asks every fan site to link to the official one. */
   officialSite: "https://robertsspaceindustries.com",
 } as const;

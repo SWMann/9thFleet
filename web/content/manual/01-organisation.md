@@ -2,6 +2,8 @@
 
 The UEE 9th Fleet is designed for 1,500 active members in three regional battle groups under Fleet Command. That is 1,429 primary posts, with about 70 people in training at any time. This volume defines every formation, post and grade, the secondary duties, and which posts Task Force Jericho opens first.
 
+> **The stages in this volume.** This volume was written against a roadmap of nine stages. The fleet now opens in four: stage 1 to 16 members, stage 2 to 60, stage 3 to 250 and stage 4 to 1,500. The volume is being revised to match. Until it is, the order of battle and the roles pages give the stage at which each post opens, and they are right where this volume differs.
+
 ## How to read this volume
 
 This is an establishment: a list of posts, not of people. Every post exists on paper now and is filled only once its stage is open.
@@ -143,8 +145,8 @@ The flagship has 25 posts, sized for an Idris frigate. Crew numbers here and for
 | Chief Engineer | E6 | 1 |
 | Helm | E5 | 1 |
 | Lead Gunner | E5 | 1 |
-| Deck Chief | E5 | 1 |
-| Security Lead | E5 | 1 |
+| Lead Deck Crew | E5 | 1 |
+| Lead Security | E5 | 1 |
 | Navigator | E4 | 1 |
 | Signaller | E4 | 1 |
 | Lead Engineer | E4 | 1 |

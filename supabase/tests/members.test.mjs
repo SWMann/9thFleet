@@ -244,7 +244,7 @@ test("only an admin opens recruitment, opens a service or moves the fleet to a n
   for (const actor of [who.member, who.staff, who.command]) {
     assert.equal(await fleet.as(actor).changed("update public.fleet_settings set recruitment_open = true"), 0);
     assert.equal(await fleet.as(actor).changed("update public.fleet_settings set open_services = '{navy,army,marines}'"), 0);
-    assert.equal(await fleet.as(actor).changed("update public.fleet_settings set current_stage = 9"), 0);
+    assert.equal(await fleet.as(actor).changed("update public.fleet_settings set current_stage = 4"), 0);
   }
   assert.equal(await fleet.as(who.admin).changed("update public.fleet_settings set current_stage = 2"), 1);
   const settings = await fleet.one("select recruitment_open, open_services::text[], current_stage from public.fleet_settings");

@@ -68,9 +68,9 @@ before(async () => {
   post.gunner2 = await fleet.positionId("Training Ship", "Gunner 2");
   post.helm = await fleet.positionId("Training Ship", "Helm");
   post.commander = await fleet.positionId("Fleet Command", "Fleet Commander");
-  post.later = await fleet.positionId("Gunnery", "Turret Gunner 1");
+  post.later = await fleet.positionId("Gunnery", "Gunner (Turret) 1");
   for (const [member, position] of [[who.gunner, post.gunner1], [who.helm, post.helm]]) {
-    await fleet.qualify(member, "radio-user", "navy-crew");
+    await fleet.qualify(member, "radio-user", "navy-crew", "turret-gunner");
     await fleet.sql("insert into public.assignments (member_id, position_id, kind) values ($1, $2, 'primary')", [member, position]);
   }
 });

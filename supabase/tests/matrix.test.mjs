@@ -53,7 +53,7 @@ test("the matrix's 58 roles each have an echelon, a stage and, until that stage,
     (await fleet.rows("select p.title from public.positions p where p.role_id = $1 order by 1", [helm.id])).map((row) => row.title),
     ["Helm", "Helm"],
   );
-  assert.equal((await roleOf("security-lead")).exists_from_stage, 3);
+  assert.equal((await roleOf("lead-security")).exists_from_stage, 3);
   // Master-at-Arms is the matrix's own: the department's chief, with no posts yet.
   const chief = await roleOf("master-at-arms");
   assert.equal(chief.exists_from_stage, 4);

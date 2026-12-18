@@ -60,20 +60,19 @@ export async function gate(needed: Tier, page: string): Promise<Gate> {
 }
 
 /**
- * The active strength each stage needs, from the roadmap. A stage opens two
- * months after its strength is reached.
+ * The active strength each stage needs: the one scale of four that the
+ * positions and roles framework sets. A stage opens two months after its
+ * strength is reached. The first two figures are the fleet's own targets.
  */
 export const stages: { stage: number; name: string; from: number; to: number }[] = [
-  { stage: 1, name: "Cadre", from: 1, to: 7 },
-  { stage: 2, name: "Ship's company", from: 8, to: 15 },
-  { stage: 3, name: "Ship and air wing", from: 16, to: 30 },
-  { stage: 4, name: "Task group", from: 31, to: 55 },
-  { stage: 5, name: "Task force", from: 56, to: 90 },
-  { stage: 6, name: "Squadron", from: 91, to: 200 },
-  { stage: 7, name: "Battle group", from: 201, to: 450 },
-  { stage: 8, name: "Two battle groups", from: 451, to: 900 },
-  { stage: 9, name: "Fleet", from: 901, to: 1500 },
+  { stage: 1, name: "Launch", from: 1, to: 16 },
+  { stage: 2, name: "Flagship and air group", from: 17, to: 60 },
+  { stage: 3, name: "Task force", from: 61, to: 250 },
+  { stage: 4, name: "Fleet", from: 251, to: 1500 },
 ];
+
+/** How many stages there are, for a page that says so. */
+export const LAST_STAGE = stages.length;
 
 const DAY = 24 * 60 * 60 * 1000;
 const SERVING: Status[] = ["recruit", "auxiliary", "member", "reserve"];

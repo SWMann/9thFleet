@@ -12,7 +12,7 @@ const fresh = (name, options) => fleet.person(String(nextDiscordId++), name, opt
 /** A full member who has finished the recruit route. */
 async function crewMember(name, options) {
   const id = await fresh(name, options);
-  await fleet.qualify(id, "induction", "radio-user", "navy-crew");
+  await fleet.qualify(id, "induction", "radio-user", "navy-crew", "turret-gunner");
   return id;
 }
 
@@ -111,7 +111,7 @@ test("staff remove an award, but not their own or an admin's", async () => {
   assert.equal(await remove(who.member, id), 0);
   assert.equal(await remove(who.staff, who.admin), 0);
   assert.equal(await remove(who.staff, who.staff), 0);
-  assert.equal(await remove(who.staff, id), 3);
+  assert.equal(await remove(who.staff, id), 4);
 });
 
 test("only command makes an appointment", async () => {
@@ -180,7 +180,7 @@ test("a position needs its qualifications", async () => {
 
 test("only a full member holds a position", async () => {
   const recruit = await fresh("Recruit", { status: "recruit" });
-  await fleet.qualify(recruit, "radio-user", "navy-crew");
+  await fleet.qualify(recruit, "radio-user", "navy-crew", "turret-gunner");
   await assert.rejects(
     appoint(who.command, recruit, await fleet.positionId("Training Ship", "Helm")),
     /Only a full member/,
@@ -198,11 +198,11 @@ test("a Navy position goes to a member of the Navy", async () => {
 test("a position cannot be filled before its stage opens", async () => {
   const id = await crewMember("Early");
   const post = await fleet.positionId("Bridge", "Commanding Officer");
-  await assert.rejects(appoint(who.command, id, post, { acting: true }), /does not open until stage 5/);
+  await assert.rejects(appoint(who.command, id, post, { acting: true }), /does not open until stage 4/);
 
   await fleet.setStage(1);
   await assert.rejects(
-    appoint(who.command, id, await fleet.positionId("Gunnery", "Turret Gunner 1")),
+    appoint(who.command, id, await fleet.positionId("Gunnery", "Gunner (Turret) 1")),
     /does not open until stage 2/,
   );
   await fleet.setStage(3);
@@ -225,18 +225,18 @@ test("a position cannot open before the unit it belongs to, or the units above t
 test("one holder per position and one primary position per member", async () => {
   const first = await crewMember("First");
   const second = await crewMember("Second");
-  const post = await fleet.positionId("Gunnery", "Turret Gunner 1");
+  const post = await fleet.positionId("Gunnery", "Gunner (Turret) 1");
   await appoint(who.command, first, post);
   await assert.rejects(appoint(who.command, second, post), /duplicate key/);
   await assert.rejects(
-    appoint(who.command, first, await fleet.positionId("Gunnery", "Turret Gunner 2")),
+    appoint(who.command, first, await fleet.positionId("Gunnery", "Gunner (Turret) 2")),
     /duplicate key/,
   );
 });
 
 test("the grade stays inside the band, on appointment and on promotion", async () => {
   const id = await crewMember("Climber");
-  const post = await fleet.positionId("Gunnery", "Turret Gunner 3");
+  const post = await fleet.positionId("Gunnery", "Gunner (Turret) 3");
   await assert.rejects(appoint(who.command, id, post, { grade_code: "E5" }), /outside this position's band, E2 to E4/);
   await assert.rejects(appoint(who.command, id, post, { grade_code: "E1" }), /outside this position's band/);
 
@@ -256,8 +256,8 @@ test("the grade stays inside the band, on appointment and on promotion", async (
 });
 
 test("command cannot appoint or promote themselves", async () => {
-  await fleet.qualify(who.command, "radio-user", "navy-crew");
-  const post = await fleet.positionId("Gunnery", "Turret Gunner 7");
+  await fleet.qualify(who.command, "radio-user", "navy-crew", "turret-gunner");
+  const post = await fleet.positionId("Gunnery", "Gunner (Turret) 7");
   await assert.rejects(appoint(who.command, who.command, post), /cannot appoint or promote yourself/);
 
   // The admin appoints them. They still cannot raise their own grade, but they
@@ -320,23 +320,23 @@ test("a commissioned officer takes an officer position in their own right, or is
 
 test("moving to a new position keeps the grade if it fits and otherwise takes the bottom of the band", async () => {
   const id = await crewMember("Mover");
-  const first = await appoint(who.command, id, await fleet.positionId("Gunnery", "Turret Gunner 4"), { grade_code: "E3" });
+  const first = await appoint(who.command, id, await fleet.positionId("Gunnery", "Gunner (Turret) 4"), { grade_code: "E3" });
   await end(who.command, first.id);
 
-  // E3 is inside the Lead Engineer's band of E3 to E5.
-  const second = await appoint(who.command, id, await fleet.positionId("Engineering", "Lead Engineer"));
+  // E3 is inside an Engineer's band of E2 to E4.
+  const second = await appoint(who.command, id, await fleet.positionId("Engineering", "Engineer 1"));
   assert.equal(second.grade_code, "E3");
   await end(who.command, second.id);
 
-  // E3 is below the Chief Engineer's band of E5 to E7.
-  const third = await appoint(who.command, id, await fleet.positionId("Engineering", "Chief Engineer"));
-  assert.equal(third.grade_code, "E5");
-  assert.equal((await fleet.rosterLine(id)).rank_name, "Petty Officer");
+  // E3 is below the Lead Engineer's band of E4 to E6.
+  const third = await appoint(who.command, id, await fleet.positionId("Engineering", "Lead Engineer"));
+  assert.equal(third.grade_code, "E4");
+  assert.equal((await fleet.rosterLine(id)).rank_name, "Jr. Petty Officer");
 });
 
 test("rank is kept for 30 days after leaving a position, then drops to the bottom of the band", async () => {
   const cases = [
-    { name: "Rating", unit: "Gunnery", title: "Turret Gunner 5", grade: "E3", floor: "E2" },
+    { name: "Rating", unit: "Gunnery", title: "Gunner (Turret) 5", grade: "E3", floor: "E2" },
     { name: "Petty officer", unit: "Bridge", title: "Helm", grade: "E5", floor: "E4" },
     { name: "Officer", unit: "Escort One", title: "Commanding Officer", grade: "O2", floor: "O1", commission: true },
   ];
@@ -386,7 +386,7 @@ test("a secondary duty is held alongside a position, by a pool, one each", async
   await fleet.qualify(leader, "net-controller");
   await appoint(who.command, leader, signaller, { grade_code: "E4" });
   await appoint(who.command, second, await fleet.positionId("Medical", "Medic"), { grade_code: "E4" });
-  await appoint(who.command, hand, await fleet.positionId("Gunnery", "Turret Gunner 6"));
+  await appoint(who.command, hand, await fleet.positionId("Gunnery", "Gunner (Turret) 6"));
 
   // The Recruiter duty is open to E4 and above.
   await assert.rejects(appoint(who.command, hand, recruiter, { kind: "duty" }), /open to E4 and above/);

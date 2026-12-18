@@ -95,7 +95,7 @@ export default function FrontPage() {
         <dl className="stats">
           <DaysUntil at={site.recruitmentOpensAt} label="Days to recruitment" />
           <div>
-            <dt>Stage of nine</dt>
+            <dt>Stage of four</dt>
             <dd>{site.stage}</dd>
           </div>
           <div>
