@@ -130,7 +130,8 @@ The Gate A script, and the Part 1 result, are in [`docs/gate-a-test.md`](../docs
 - The net rules are enforced by the app, not the server. Anyone holding a join code can
   subscribe to either net.
 - The microphone is chosen before connecting. To change it, disconnect and reconnect.
-- Join codes are made by hand. In the product the platform issues them from event slots.
+- Join codes for a test session are made by hand. For an event, the site gives each member
+  attending their own code on the event's page once the voice settings are in place (see `web/README.md`).
 - No automatic update, no radio check playback, no code signing.
 
 ## Source layout

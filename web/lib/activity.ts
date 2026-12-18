@@ -36,6 +36,7 @@ export const attemptNames = {
   "event.move": "announce or cancel an event",
   "event.approval": "ask for, give or take back approval of an event",
   "event.discord": "post an announcement to Discord",
+  "event.voice": "take a join code for an event's voice room",
   "event.opfor": "change an event's opposing force",
   "event.task": "give a unit its task for an event",
   "event.task-level": "pass a unit's task down",
